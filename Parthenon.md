@@ -51,12 +51,75 @@ In addition to package-specific calls, Parthenon allows the user code to registe
 ## Coordinates
 The `coordinates` folder is *not* a package.  Instead, it implements subclass of the class representing coordinates for Parthenon MeshBlock objects.  An instance is created with each MeshBlock, and destroyed with a deleted MeshBlock (e.g. in AMR).
 
-If fate smiles upon you, you will never really need to touch the `CoordinateEmbedding` class.
+The more important and more accessible piece of this folder is the GRCoordinate class in `gr_coordinates.{h,c}pp`.  This class more or less takes the role of the `Grid` class in `iharm3D` and similar, with the member arrays of that class replaced by function calls in `GRCoordinates`.
+
+The class includes a member called `coords` which is an instance of a `CoordinateEmbedding`.  An embedding consists of a "base" coordinate system (e.g. Cartesian Minkowski, or Spherical Kerr-Schild coordinates) and a "transformation" to "native" coordinates (potentially nothing, but commonly exponentiating the radial coordinate or otherwise concentrating coordinates around areas of interest).  Note that zones are equally spaced in a logically Cartesian grid in "native" coordinates.
+
+The `CoordinateEmbedding` object handles metric calculations and transformations, and the `GRCoordinates` object caches useful values (metric, connection coefficients) in "native" coordinates, to be used throughout the code.  Perhaps the most intense use of these functions is in the file `prob/bondi.cpp`, which also demonstrates that in the pursuit of generality they are somewhat unwieldy.  More intense use cases might require amendments to particular coordinate systems, or writing syntactic sugar functions in `GRcoordinates` and `Emplace
+
+If fate smiles upon you, you will never need to touch the `CoordinateEmbedding` class except:
+1. to add new `BaseCoords` and `Transform` options, which can be added just like the existing alternatives to the function `EmplaceSystems`
+2. to add syntactic sugar functions described above and implemented in terms of existing functions
+The comments document how to make these sorts of additions in good detail, and writing the particular classes for new coordinate systems should be as trivial as transliterating the metric to C.
+
+However, if for some reason you want to redesign the way that KHARMA allows coordinate system selection at runtime... don't.  The `std::variant` system we use to fake virtual functions on the device side is delicate and can produce some awful template errors at compile time, and baffling segfaults *after access* at runtime.  If the class needs to be substantially modified for some reason, the most compelling option may be to eliminate it entirely, and make the coordinate system a compile-time option.
 
 ## Problems
-The `prob` folder 
+The `prob` folder is also not a package.  It holds a main C++ file `problem.cpp` and a slew of particular initialization functions, defined in headers or source files as complexity warrants.  Note that initialization is generally done with Kokkos loops, even though it is run only once.  This is just what's proven convenient, frankly, as the bounds checking and flat loop structure make for readable code without manually shuffling data from CPU->GPU memory.  If you would prefer more traditional initialization in designing your problem, consult `iharm_restart.cpp`, which demonstrates correct use of the functions `GetHostMirrorAndCopy()` and `DeepCopy()` in declaring host-accessible versions of Kokkos Views, and transferring the resulting data to the device correctly.
+
+The `prob` folder also contains a file `post_initialize.cpp` with code run after the whole mesh has been filled (it's run directly from `main.cpp`).  This is used mostly to apply and normalize the magnetic field.
 
 # Parthenon Datatypes
+
+Mostly, when writing new code for KHARMA, you won't be dealing with the overall structure above.  Once you have stubs in place and compiling for some new feature, you likely won't need to consult the above ever again.  Instead, you'll be dealing with Parthenon's tools and datatypes.
+
+## Example function
+
+Remember I said we'd return to our example eventually?  Here we are.  Let's look at `GRMHD::AddSource` again.
+
+```cpp
+TaskStatus GRMHD::AddSource(MeshData<Real> *md, MeshData<Real> *mdudt)
+{
+    FLAG("Adding GRMHD source");
+    // Pointers
+    auto pmesh = md->GetMeshPointer();
+    auto pmb0 = md->GetBlockData(0)->GetBlockPointer();
+    // Options
+    const Real gam = pmb0->packages.Get("GRMHD")->Param<Real>("gamma");
+
+    // Pack variables
+    PackIndexMap prims_map, cons_map;
+    auto P = GRMHD::PackMHDPrims(md, prims_map);
+    auto dUdt = GRMHD::PackMHDCons(mdudt, cons_map);
+    const VarMap m_u(cons_map, true), m_p(prims_map, false);
+    // Get sizes
+    IndexDomain domain = IndexDomain::interior;
+    auto ib = md->GetBoundsI(domain);
+    auto jb = md->GetBoundsJ(domain);
+    auto kb = md->GetBoundsK(domain);
+    auto block = IndexRange{0, P.GetDim(5)-1};
+
+    const auto& G = dUdt.coords;
+
+    pmb0->par_for("grmhd_source", block.s, block.e, kb.s, kb.e, jb.s, jb.e, ib.s, ib.e,
+        KOKKOS_LAMBDA_MESH_3D {
+            // Then calculate and add the GRMHD source term
+            FourVectors Dtmp;
+            GRMHD::calc_4vecs(G(b), P(b), m_p, k, j, i, Loci::center, Dtmp);
+            GRMHD::add_source(G(b), P(b), m_p, Dtmp, gam, k, j, i, dUdt(b), m_u);
+        }
+    );
+
+    FLAG("Added");
+    return TaskStatus::complete;
+}
+```
+There are many elements of this function you'll see only in Parthenon-based codes.  Let's run through them in order.
+
+### Declaration
+* The function returns a `TaskStatus` object.  This is a Parthenon enumerated value with possible values `fail`, `complete`, `incomplete`, `iterate`, `skip`.  You will only commonly need `complete` and `fail`; the others are for running tasks concurrently, or repetition of function calls within a task list.
+* It is a member of the namespace `GRMHD`, used to indicate it is part of the "GRMHD" package.
+* It takes two MeshData<Real> arguments, representing the fluid state (U) and the calculated full derivative dU/dt (that is, what you would multiply by dt and add to dU in a first-order scheme).  I'll get more into what MeshData means below, but I will mention that "Real" is Parthenon's name for "double."  It is designed to allow for calculations in single precision, but as there is no facility for mixed-precision calculations with e.g. fluid variables as single-precision and magnetic fields as doubles, it is useless to an MHD code.
 
 ## MeshBlock
 
