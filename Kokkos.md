@@ -75,7 +75,7 @@ The next argument is a lambda function, consisting of a *signature* (`KOKKOS_LAM
 
 Following the declaration is the lambda function body, which can make use of any variables from the enclosing function, as long as the names are valid -- that is, in order to use the coordinate object `G` inside the *lambda* function, it must first be defined in the *enclosing* function.  This admittedly leads to a lot of boilerplate, and makes it very important to keep to standard naming schemes for variables! That is, if we remember always to call the coordinates `G`, primitives `P`, and so on, and KHARMA will stay much more readable.  This will be referred to as "pulling out" names, as generally it consists of defining standard names for pieces of the fluid state variable passed to each function in KHARMA.  Luckily, for similar operations you can copy/paste existing "preamble" code and generally have the variables you need.  Don't worry about the types used here (or the extensive use of `auto`[^2]) just yet -- these are all pieces of Parthenon, which I'll describe in the following section.
 
-Finally, note that function calls inside the lambda are in `snake_case`.  These calls can only be made to special functions defined in KHARMA's headers.  More on the overall structure here later, but you should remember that anything you're calling inside loops (that is, on the device) should be in `snake_case`, and anything you're calling on the host should be in `CamelCase`.
+Finally, note that function calls inside the lambda are in `snake_case`.  These calls can only be made to special functions defined in KHARMA's headers.  More on the overall structure here later, but you should remember that anything you're calling inside lambda functions (that is, on the device) should be in `snake_case`, and anything you're calling outside, on the host, should be in `CamelCase`.  A full list of such KHARMA-specific conventions can be found on the wiki [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions).
 
 ### Reductions
 Finally, I should mention another feature, though it's not present in this function: Kokkos calls can also perform reductions (e.g. sum, max, etc).  These are indicated by calling `pmb->par_reduce()` instead of `par_for`, and adding a Kokkos reduction (e.g. Kokkos::Sum) as the last argument.  The lambda function macros for these operations end in `_REDUCE` and add an argument `local_result`, to which the lambda should assign values which fit the reduction.  This is simpler than it seems: an example can be found in the function `CheckNaN` in `debug.cpp`, and a more advanced example in `GRMHD::EstimateTimestep` in `grmhd/grmhd.cpp`.
@@ -87,7 +87,7 @@ Finally, I should mention another feature, though it's not present in this funct
 
 ## Example device-side function
 
-While there is a lot of complexity in `GRMHD::AddSource`, it doesn't, you know, actually add the source term.  It exists purely to efficiently map the function `GRMHD::add_source` to every element of a whole mesh.  This is common in KHARMA, as it separates the boilerplate C++ code from the more C-like physics implementations.
+While there is a lot of complexity in `GRMHD::AddSource`, it doesn't, you know, actually add the source term.  It exists purely to efficiently map the function `GRMHD::add_source` to every element of a whole mesh.  This is common in KHARMA, as it separates the boilerplate C++ code from the more C-like physics implementations.  For completeness, I'll go over how a device-side function is implemented in KHARMA, including both the parts dealing with Kokkos generally, and the pieces specific to KHARMA.
 
 ```cpp
 KOKKOS_INLINE_FUNCTION void add_source(const GRCoordinates &G, const VariablePack<Real>& P, const VarMap& m_p, const FourVectors& D,
@@ -101,7 +101,7 @@ KOKKOS_INLINE_FUNCTION void add_source(const GRCoordinates &G, const VariablePac
     Real eta = pgas + P(m_p.RHO, k, j, i) + P(m_p.UU, k, j, i) + bsq;
     Real ptot = pgas + 0.5 * bsq;
 
-    // Contract mhd stress tensor with connection, and multiply by metric dterminant
+    // Contract mhd stress tensor with connection, and multiply by metric determinant
     Real new_du[GR_DIM] = {0};
     DLOOP2 {
         Real Tmunu = (eta * D.ucon[mu] * D.ucov[nu] +
@@ -117,10 +117,10 @@ KOKKOS_INLINE_FUNCTION void add_source(const GRCoordinates &G, const VariablePac
 }
 ```
 
-This function, we can describe in its entirety.
+Since this function doesn't rely on too much from Parthenon, we can describe it more or less in its entirety using what you already know.  If you want to follow along with the physics, Tmunu corresponds to the MHD stress-energy tensor given for example in Gammie et al. (2003) eqn. (11), and the function overall computes the source term at the end of eqn. (4).
 
 ### Declaration
-We start with the declaration: `KOKKOS_INLINE_FUNCTION void fname()`. The macro is defined by Kokkos, and ensures that this function is compiled/defined for both the host and device.  When compiling for CUDA, this means declaring the function "__host__ __device__", and of course also "inline".  All such functions in KHARMA are declared in header files, to provide the best opportunity for compiler optimizations and inlining.  *Generally* in KHARMA we never use functions declared `KOKKOS_INLINE` on the host side, but it is possible to do so.
+We start with the declaration: `KOKKOS_INLINE_FUNCTION void fname()`. The macro is defined by Kokkos, and ensures that this function is compiled/defined for both the host and device.  When compiling for CUDA, this means declaring the function "__host__ __device__", and of course also "inline".  All such functions in KHARMA are declared in header files, to provide the best opportunity for compiler optimizations and inlining.  *Generally* in KHARMA, we never use functions declared `KOKKOS_INLINE` on the host side, but it is possible to do so.
 
 Other options for this declaration:
 * `KOKKOS_FUNCTION` which removes the `inline` keyword, allowing the function to be called between object files on the device side.  This is generally not recommended.  
@@ -135,7 +135,7 @@ I'll provide some further detail on the arguments as we get into KHARMA specific
 The remaining arguments are the specific heat ratio `gam` and the zone `k`,`j`,`i` on which to operate.
 
 ### Implementation
-The main thing to note (hopefully) is that the implementation of device-side functions looks pretty similar to the C-based functions in e.g. `iharm3D` or `iharm2d_v4`[^3].  Except for the translation `[]`->`()`, `RHO`->`m_p.RHO`, `NDIM`->`GR_DIM`, etc., the operations remain the same.
+The main thing to note (hopefully) is that the implementation of device-side functions looks pretty similar to the C-based functions in e.g. `iharm3D` or `iharm2d_v4`[^3].  Except for the translation `[]`->`()`, `RHO`->`m_p.RHO`, `NDIM`->`GR_DIM`, etc., the operations remain the same as in those codes.
 
 The macros DLOOPN are defined in `decs.h`, and loop variables `mu`, `nu`, `lam`, `kap` through indices 0-3, in that order. `VLOOP` does the same for indices 0-2 on index `v` (in addition to adhering to the usual convention of Greek indices for 4-vectors and Latin for 3-vectors, I've tried to indicate 3-vector loops with "V" and 4-vector loops with "D" where possible).
 
@@ -144,5 +144,7 @@ The macros DLOOPN are defined in `decs.h`, and loop variables `mu`, `nu`, `lam`,
 [^3]: In this case, I've manually inlined the call to `mhd_calc` to save a few operations, so the effect is a bit less dramatic.  Comparing e.g. `grmhd/mhd_functions.hpp` vs `phys.c` should give a clearer picture of the translations (un)necessary here.
 
 ## Views
+Coming soon
 
-Note that 
+## Tutorials
+For more advanced Kokkos usage, there is a set of tutorials at the [kokkos-tutorials](https://github.com/kokkos/kokkos-tutorials) GitHub page, working through Kokkos features in a more studied and comprehensive way than I can do here.
