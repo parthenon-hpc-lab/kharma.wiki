@@ -20,6 +20,11 @@ One struct in particular deserves attention here. To avoid the overhead of deali
 
 Using the VarMap struct allows for code that looks almost readable to `iharm3D` veterans, with the macros e.g. `RHO`, `UU` replaced by map members `m_p.RHO`, `m_p.UU`.  It carries the obvious downside that every possible new variable which needs to be accessible by name from a pack must be included in the `VarMap` struct -- however, truly on-the-fly variables like passives will not need this, and so far plans for KHARMA can balloon the variable count only into the low tens, which is fine for a device transfer per-kernel (at least in KHARMA, where kernel calls can be treated as relatively rare).  I'm sure an option exists to keep a single static global look-up table on the device side, should this really prove necessary.
 
+### `FLAG()`
+KHARMA also defines a macro representing every time the code enters or exits a major operation (most host-side functions).  This allows defining a compile-time option, `TRACE`, which prints everything the code is doing, useful for chasing down where segfaults originate.  You can turn on the `TRACE` option easily by adding `trace` to your invocation of `make.sh`, see [building docs](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA).
+
+In the future, with some tweaks, `FLAG` may also be used for defining profiling regions.
+
 ## Variables
 KHARMA splits the usual set of 8 primitive variables for GRMHD into four Parthenon fields: scalars "rho" and "u", and 3-vectors "uvec" and "B".  Primitive versions are prefixed with "prims.", and conserved with "cons.".  Choosing fields with the flag "HD" will select the first three, and "MHD" will select all four.  All flag values can be found under "NameFlag" in the "GRMHD" package, and wrappers for packing HD and MHD variables are available as `GRMHD::PackHDPrims`, `GRMHD::PackHDCons`, etc, overloaded between MeshBlockData and MeshData objects. 
 
