@@ -37,7 +37,9 @@ A package "B_CT" is planned which will implement face-centered constrained trans
 The package "B_CD" implements constraint damping as in Dedner et al (2002), but is useful only in non-relativistic contexts as it does not implement a covariant version of the scheme.  Given KHARMA is a GRMHD code, that makes it fairly useless at present.
 
 ### Electrons
-The `Electrons` package
+The `Electrons` package evolves a set of one or more entropy values corresponding to specifically the electrons in a fluid.  This is fed by a source term which calculates total dissipation and assigns some portion of the value to electron heating.  This is useful because accretion plasmas are likely strongly two-temperature, necessitating some way of determining the electron temperature or likely energy distribution.
+
+The package uses the scheme of Ressler et al. (2015), tracking electrons heated according to any or all of the models from Kawazura (2019) and (2021), Werner (2016), Rowan (2017) and Sharma (2007).
 
 ### Others
 Small features orthogonal to the rest of KHARMA's code have been split into a number of smaller packages.  These are largely just anything which would clutter `grmhd.{h,c}pp` and `fluxes.{h,c}pp`.
