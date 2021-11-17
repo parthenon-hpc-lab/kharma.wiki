@@ -30,7 +30,7 @@ The main KHARMA package, "GRMHD", handles the density, internal energy, and velo
 
 
 ### B Field
-Currently only one working B field package is available for evolving the magnetic field in KHARMA: "B_FluxCT".  It updates a cell-centered representation of the magnetic field, handling both the conversion of primitive to conserved values (i.e. flux <-> field) and updates to the cell-centered values which preserve zero field divergence (using the Flux-CT method of Toth (2000))
+Currently only one working B field package is available for evolving the magnetic field in KHARMA: "B_FluxCT".  It updates a cell-centered representation of the magnetic field, handling both the conversion of primitive to conserved values (i.e. flux <-> field) and updates to the cell-centered values in a way that preserves zero field divergence, using the Flux-CT method of Toth (2000).
 
 A package "B_CT" is planned which will implement face-centered constrained transport with various upwinding schemes, once face-centered fields are better supported in Parthenon.  This scheme will also include prolongation and restriction operations which preserve the field divergence, making possible simulations with both magnetic fields and adaptive or static mesh refinement schemes.
 
