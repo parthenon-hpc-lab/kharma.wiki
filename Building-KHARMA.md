@@ -41,8 +41,10 @@ In many other cases, (when you have manually compiled parallel HDF5) you should 
 PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER ./make.sh clean
 ```
 
+To avoid adding the prefix variables during every compile, create a file `machines/hostname.sh` in the style of other files in that directory, setting any necessary environment variables and/or loading any necessary modules.
+
 ## Optimization
-The build script `make.sh` tries to guess an architecture when compiling, defaulting to code which will be reasonably fast on modern machines.  However, you can manually specify a device architecture.  For example, when compiling for CUDA:
+The build script `make.sh` tries to guess an architecture when compiling, defaulting to code which will be reasonably fast on modern machines.  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
 
 ```bash
 PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.sh clean cuda
