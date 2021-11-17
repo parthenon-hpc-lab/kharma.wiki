@@ -2,11 +2,11 @@ This wiki provides instructions for building and running KHARMA, and documentati
 
 ### Usage
 
-Building KHARMA
+[Building KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA)
 
-Running KHARMA
+[Running KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Running-KHARMA)
 
-Output format
+(soon) Output format
 
 ### Development
 
