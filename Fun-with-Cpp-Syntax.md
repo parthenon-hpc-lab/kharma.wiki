@@ -1,4 +1,4 @@
-If you're familiar with C, but new to C++, KHARMA uses a couple of C++-specific features which can be hard to pick up just by reading.  This page gives *very* brief overviews of 
+If you're familiar with C, but new to C++, KHARMA uses a couple of C++-specific features which can be hard to pick up just by reading.  This page gives *very* brief overviews of a few of these features, and more importantly names them so that you can find information about them as necessary to use/unbreak them.
 
 ## Organization
 
