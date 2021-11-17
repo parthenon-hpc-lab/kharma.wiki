@@ -42,9 +42,16 @@ PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER ./make.sh clean
 ```
 If you need to specify multiple custom-installed dependencies (e.g. CUDA), you can set PREFIX_PATH="/path/to/one;/path/to/two".  PREFIX_PATH does not support spaces in paths, because shell escapes are hard.
 
-Note that since many `conda` environments include a *serial* version of HDF5, having a `conda` environment loaded can prevent `cmake` correctly finding the parallel version.  Unload your conda environments before compiling code!
+Several notes:
+* After compiling once successfully, you do *not* need to specify `clean` any longer, unless you change the compiler or the location of dependencies. Invocations without `clean` will recompile only the files you've changed in KHARMA.
+* Since many `conda` environments include a *serial* version of HDF5, having a `conda` environment loaded can prevent `cmake` correctly finding the parallel version.  Unload your conda environments before compiling code!
+* To avoid adding the prefix variables during every compile, create a file `machines/hostname.sh` in the style of other files in that directory, setting any necessary environment variables and/or loading any necessary modules.
 
-To avoid adding the prefix variables during every compile, create a file `machines/hostname.sh` in the style of other files in that directory, setting any necessary environment variables and/or loading any necessary modules.
+### Options
+
+There are two additional useful arguments to `make.sh` (in addition to `clean` and `cuda` described above).
+1. `debug` will enable the `DEBUG` flag in the code, and more importantly enable bounds-checking in all Kokkos arrays.  Useful for very weird undesired behavior and segfaults.  Note, however, that most KHARMA checks, prints, and debugging output are actually enabled at *runtime*, under the `<debug>` section of the input deck.
+2. `trace` will print each part of a step to `stderr` as it is being run (technically, anywhere with a `FLAG()` statement in the code).  This is useful for pinning down where segfaults are occurring, without manually bisecting the whole code with print statements.
 
 ## Optimization
 The build script `make.sh` tries to guess an architecture when compiling, defaulting to code which will be reasonably fast on modern machines.  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
