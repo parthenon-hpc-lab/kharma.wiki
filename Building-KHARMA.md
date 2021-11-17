@@ -36,10 +36,13 @@ You *may* be able to use the following to compile for GPU with CUDA:
 ./make.sh clean cuda
 ```
 
-In many other cases, (when you have manually compiled parallel HDF5) you should be able to get away with:
+`cmake` will check default directories for each dependency, e.g. `/usr/local`, and provide detailed error messages about which libraries it is missing.  In many cases, you will only need to add the path to your parallel HDF5:
 ```bash
 PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER ./make.sh clean
 ```
+If you need to specify multiple custom-installed dependencies (e.g. CUDA), you can set PREFIX_PATH="/path/to/one;/path/to/two".  PREFIX_PATH does not support spaces in paths, because shell escapes are hard.
+
+Note that since many `conda` environments include a *serial* version of HDF5, having a `conda` environment loaded can prevent `cmake` correctly finding the parallel version.  Unload your conda environments before compiling code!
 
 To avoid adding the prefix variables during every compile, create a file `machines/hostname.sh` in the style of other files in that directory, setting any necessary environment variables and/or loading any necessary modules.
 
@@ -51,5 +54,3 @@ PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.s
 ```
 
 Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particular architecture & set of compile flags, e.g. "SKX" for Skylake-X, "HSW" for Haswell, or "AMDAVX" for Ryzen/EPYC processors, and VOLTA70, TURING75, or AMPERE80 for Nvidia GPUs.  A list of a few common architecture strings is provided in `make.sh`, and a full (usually) up-to-date [list](https://github.com/kokkos/kokkos/wiki/Compiling) is kept in the Kokkos documentation.  (Note `make.sh` needs only the portion of the flag *after* `Kokkos_ARCH_`).
-
-If you need to specify multiple custom-installed dependencies (e.g. CUDA), you can set PREFIX_PATH="/path/to/one;/path/to/two".  PREFIX_PATH does not support spaces in paths, because shell escapes are hard.
