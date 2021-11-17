@@ -3,7 +3,7 @@ Note on this page: information on Parthenon can quickly fall out of date. For de
 ## KHARMA and Parthenon
 
 ### Source code
-KHARMA uses a slightly-customized fork of Parthenon, hosted [here](https://github.com/AFD-Illinois/parthenon).  This is necessary mostly because KHARMA changes the default coordinate system used in compiling Parthenon, from the smaller, Newtonian/Cartesian `UniformCartesian` object to KHARMA's general-relativistic version, called `GRCoordinates` (described later on this page).  Since the coordinate object must be included as a header in Parthenon code, there is not (or I do not know of) a good option for injecting user coordinate systems, short of patching the original code, which is most easily done by maintaining a fork.  This has the pleasant side effect of letting me control the Parthenon update cadence for different KHARMA versions.
+KHARMA uses a slightly-customized fork of Parthenon, hosted [here](https://github.com/AFD-Illinois/parthenon).  This is necessary mostly because KHARMA changes the default coordinate system used in compiling Parthenon, from the smaller, Newtonian/Cartesian `UniformCartesian` object to KHARMA's general-relativistic version, called `GRCoordinates` (described later on this page).  Since the coordinate object must be included in a header imported by almost all Parthenon code, there is not (or I do not know of) a good option for injecting user coordinate systems short of just patching the code and maintaining a fork.
 
 ### Support
 Parthenon is an open-source code developed primarily at Los Alamos National Laboratory. It has a broad community outside of KHARMA: for example, you may want to join the development [matrix room](https://app.element.io/#/room/#parthenon-general:matrix.org), and check the open pull requests and issues for a view of ongoing development.
@@ -22,7 +22,7 @@ However, one could imagine implementing an entirely separate driver to e.g. comp
 
 Parthenon (and by extension, KHARMA) is designed to accommodate many different physical processes, while retaining the ability to disable any subset without paying a performance or complexity penalty when they are not in use.  This allows the code to retain any extra capabilities (e.g. Monte Carlo transport, implicit solvers, etc.) while paying little or no performance cost in simpler simulations without these features, and little maintenance cost when making changes to other packages.
 
-This is an ongoing goal for KHARMA -- currently it is difficult to imagine the code functioning without the default "GRMHD" package enabled, but this is conceivable in the future.  Note that packages will be referred to here by their capitalized string names, defined at the top of each package's `Initialize` function.  Convention dictates each package's functions are defined in a namespace corresponding to this name (e.g. `Electrons` for package "Electrons"), and implementations are kept in a folder and in files with an indicative `snake_case` name (e.g. `electrons/electrons.cpp`).  Supporting files for a package are kept in the same folder.
+This is an ongoing goal for KHARMA -- currently it is difficult to imagine the code functioning without the default "GRMHD" package enabled, but this could be enabled if warranted.  Note that packages will be referred to here by their capitalized string names, defined at the top of each package's `Initialize` function.  Convention is to define each package's functions in a namespace corresponding to this name (e.g. `Electrons` for package "Electrons"), and to keep implementations in a folder with an indicative `snake_case` name, with a main file of the same name (e.g. `electrons/electrons.cpp`).  Supporting files for a package are kept in the same folder.
 
 ### GRMHD
 The main KHARMA package, "GRMHD", handles the density, internal energy, and velocity primitives and conserved variables as described in Gammie et al. (2003).  It currently requires, but does not itself evolve, the magnetic field.
@@ -73,7 +73,7 @@ The `prob` folder also contains a file `post_initialize.cpp` with code run after
 
 # Parthenon Datatypes
 
-Mostly, when writing new code for KHARMA, you won't be dealing with the overall structure above.  Once you have stubs in place and compiling for some new feature, you likely won't need to consult the above ever again.  Instead, you'll be dealing with Parthenon's tools and datatypes.
+Mostly, when writing new code for KHARMA, you won't be dealing with the overall structure above.  Once you have stubs in place and compiling for some new feature, you likely won't need to consult the above again.  Instead, you'll be dealing with Parthenon's utility functions and datatype classes.
 
 ## Example function
 
@@ -135,7 +135,7 @@ There are many elements of this function you'll see only in Parthenon-based code
 
 
 ***
-[^1]: You may also see a block indexed separately, `q = P(b); q(k, j, i)`, as in this example where `P(b)` is passed as an argument to a function expecting to index into a single `MeshBlock` of data.
+[^1]: You may also see a block indexed separately, `q = P(b); q(p, k, j, i)`, as in this example where `P(b)` is passed as an argument to a function expecting to index into a single `MeshBlock` of data.
 
 ## Further info on Datatypes
 
