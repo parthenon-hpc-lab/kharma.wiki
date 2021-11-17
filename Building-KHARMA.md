@@ -12,7 +12,11 @@ The dependencies KHARMA needs from the system are ~exactly the same as Parthenon
 1. A C++14 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, nvc++ (formerly PGI) >= 21.9, clang++ and derivatives >= 12)
 2. MPI of some sort
 3. Parallel HDF5 compiled against said MPI
-4. (for GPU) CUDA >= 10.2 and a supported C++ compiler as a backend.  More GPU/HPC hardware backends will become available as they are added to Kokkos.
+
+And optionally
+4. CUDA >= 10.2 and a CUDA-supported C++ compiler
+OR
+4. Intel oneAPI < 21.4 and a compatible OpenCL compiler for Intel GPUs
 
 All of these should come packaged, come with installers, or be available as modules on larger systems -- except parallel HDF5.  Luckily it is quite easy to compile manually (a script is planned to be included with KHARMA soon). Once compiled, the installation location can be specified with the `PREFIX_PATH` variable when building KHARMA, as described below.
 
