@@ -10,7 +10,7 @@ Output format
 
 ### Development
 
-The development documentation assumes some familiarity with GRMHD, for example from reading or running another HARM-based code.  If you need an overview of GRMHD and the HARM algorithm, an excellent example is provided [here](https://github.com/vedantdhruv96/iharm2d_v4/wiki).  That wiki covers the equations being solved, and the general methods used to solve them, with references to the original papers where elements of the scheme are described.  When comparing KHARMA's approach, I will nearly always use `iharm3D`, or interchangeably `iharm2d_v4`, which are functionally interchangeable.
+The development documentation assumes some familiarity with GRMHD, for example from reading or running another HARM-based code.  If you need an overview of GRMHD and the HARM algorithm, an excellent example is provided [here](https://github.com/vedantdhruv96/iharm2d_v4/wiki).  That wiki covers the equations being solved, and the general methods used to solve them, with references to the original papers where elements of the scheme are described.  When comparing KHARMA's approach, I will nearly always compare and contrast with [`iharm3D`](https://github.com/AFD-Illinois/iharm3d/), or interchangeably [`iharm2d_v4`](https://github.com/vedantdhruv96/iharm2d_v4/) -- two extremely similar C-based implementations of HARM from this group, the latter with good introductory documentation.
 
 There are three key elements specific to KHARMA, which new developers should be aware of so that they can read the code:
 
