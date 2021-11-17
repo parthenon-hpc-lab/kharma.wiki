@@ -19,3 +19,8 @@ There are three key elements specific to KHARMA, which new developers should be 
 3. [Conventions](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions) and approach
 
 Reading these pages in order should be enough to get you started.  Anyone who has developed Parthenon-based codes before can likely read just the page (3) and get a fair idea of where to start with KHARMA, though I might also recommend reading (2) as it has brief descriptions of KHARMA's packages and approach to modularity, over and above generic Parthenon usage.
+
+### Lore
+Finally, this wiki will grow pages covering specific background information and troubleshooting tips as necessary.  Currently:
+1. C++ background [info](https://github.com/AFD-Illinois/kharma/wiki/Fun-with-Cpp-Syntax)
+2. Common problems with [Kokkos](https://github.com/AFD-Illinois/kharma/wiki/Kokkos-Caveats) when writing KHARMA-style code
