@@ -121,10 +121,22 @@ There are many elements of this function you'll see only in Parthenon-based code
 * It is a member of the namespace `GRMHD`, used to indicate it is part of the "GRMHD" package.
 * It takes two MeshData<Real> arguments, representing the fluid state (U) and the calculated full derivative dU/dt (that is, what you would multiply by dt and add to dU in a first-order scheme).  I'll get more into what MeshData means below, but I will mention that "Real" is Parthenon's name for "double."  It is designed to allow for calculations in single precision, but as there is no facility for mixed-precision calculations with e.g. fluid variables as single-precision and magnetic fields as doubles, it is useless to an MHD code.
 
-## MeshBlock
+### Pointers & Options
+* The `Mesh` and `MeshBlock` objects hold most important information about the block size, boundaries, coordinates & locations.  Anything you would make global in a single-mesh code is in these objects.  The `MeshBlock` object is also the host of the `par_for` call, so one `MeshBlock` or another is pulled out in some form in nearly every host function.  In this case, we just take the first block in the blocklist kept by `Mesh`, since we'll be launching a kernel over the whole mesh.
+* Options in KHARMA are first parsed by Parthenon into a `ParameterInput` object, then selectively copied by packages into their own `StateDescriptor` objects during their `Initialize` functions.  The specific heat ratio, for example, is stored as a part of the "GRMHD" package, and this line demonstrates accessing and assigning it.
 
-## MeshBlockData
+### `VariablePack`s
+* Generally, variables in KHARMA are added one by one, with separate names ("rho", "B") for flexibility. However, it's clearly more efficient to be able to iterate over a bunch of variables at once, for example when computing fluxes, exchanging boundaries, or in this case just adding a source term to a particular set of variables.  Thus Parthenon allows packing variables `rho(k, j, i)` of zones into a single array `P(p, k, j, i)` indexed by *variable* `p`, followed by zones.  In fact, Parthenon has taken this one step further, allowing packs containing multiple blocks of data, indexed `P(b, p, k, j, i)` by *block*, then variable, then zones[^1].
+* Each `VariablePack` generates a `VarMap` indicating which integer index corresponds to which actual variable.  In cases like this source term, when we need to add different terms to different variables, this map is important and must be accessible inside our device function later on.  Parthenon's type for representing this (`PackIndexMap`) is very heavy, so we generate a KHARMA type called a `VarMap` -- a struct with this information, described later in the documentation.
+* The Parthenon IndexRange object is just a struct of two integers, beginning and end.  Note *again* that the end is *inclusive*, as [described](https://github.com/AFD-Illinois/kharma/wiki/Kokkos#bounds).  The `MeshData` and `MeshBlockData` objects both carry boundary information. This info is consistent across all `MeshData` because regardless of refinement level, each block is required to be the same shape.
+* A GRCoordinates object describing the location of its cells is carried with each MeshBlock.  When packing blocks into a `MeshData` object, coordinates are also packed into a list, available as shown.
 
-## MeshBlockPack (MeshData)
 
-## Scratchpad
+***
+[^1]: You may also see a block indexed separately, `q = P(b); q(k, j, i)`, as in this example where `P(b)` is passed as an argument to a function expecting to index into a single `MeshBlock` of data.
+
+## Further info on Datatypes
+
+For more complete and guaranteed up-to-date info on all of these datatypes, see Parthenon's documentation, notably the pages on the [mesh types](https://github.com/lanl/parthenon/tree/develop/docs/mesh) and [ParArray](https://github.com/lanl/parthenon/blob/develop/docs/parthenon_arrays.md).
+
+For more info on Scratchpads (and the nested loop constructions generally), see the Kokkos documentation on [hierarchical parallelism](https://github.com/kokkos/kokkos/wiki/HierarchicalParallelism).
