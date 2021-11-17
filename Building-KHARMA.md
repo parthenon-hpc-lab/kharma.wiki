@@ -14,8 +14,11 @@ The dependencies KHARMA needs from the system are ~exactly the same as Parthenon
 3. Parallel HDF5 compiled against said MPI
 
 And optionally
+
 4. CUDA >= 10.2 and a CUDA-supported C++ compiler
+
 OR
+
 4. Intel oneAPI < 21.4 and a compatible OpenCL compiler for Intel GPUs
 
 All of these should come packaged, come with installers, or be available as modules on larger systems -- except parallel HDF5.  Luckily it is quite easy to compile manually (a script is planned to be included with KHARMA soon). Once compiled, the installation location can be specified with the `PREFIX_PATH` variable when building KHARMA, as described below.
