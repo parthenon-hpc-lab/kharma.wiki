@@ -21,7 +21,7 @@ OR
 
 4. Intel oneAPI < 21.4 and a compatible OpenCL compiler for Intel GPUs
 
-All of these should come packaged, come with installers, or be available as modules on larger systems -- except parallel HDF5.  Luckily it is quite easy to compile manually (a script is planned to be included with KHARMA soon). Once compiled, the installation location can be specified with the `PREFIX_PATH` variable when building KHARMA, as described below.
+All of these should come either as distribution packages for local Linux systems, or as modules on HPC systems, with the exception of parallel HDF5.  Luckily it is quite easy to compile manually (a script is planned to be included with KHARMA soon). Once compiled, the installation location can be specified with the `PREFIX_PATH` variable when building KHARMA, as described below.
 
 ## Build system
 KHARMA uses `cmake` for building, and has a small set of `bash` scripts to handle loading the correct modules and giving the correct arguments to `cmake` on specific systems.  Contributions with additional machine-specific code are welcome, see the examples in `machines/`.
