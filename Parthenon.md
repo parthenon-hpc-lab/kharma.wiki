@@ -6,7 +6,7 @@ Note on this page: information on Parthenon can quickly fall out of date. For de
 KHARMA uses a slightly-customized fork of Parthenon, hosted [here](https://github.com/AFD-Illinois/parthenon).  This is necessary mostly because KHARMA changes the default coordinate system used in compiling Parthenon, from the smaller, Newtonian/Cartesian `UniformCartesian` object to KHARMA's general-relativistic version, called `GRCoordinates` (described later on this page).  Since the coordinate object must be included as a header in Parthenon code, there is not (or I do not know of) a good option for injecting user coordinate systems, short of patching the original code, which is most easily done by maintaining a fork.  This has the pleasant side effect of letting me control the Parthenon update cadence for different KHARMA versions.
 
 ### Support
-Parthenon is an open-source code developed primarily at Los Alamos National Laboratory. It has a broad community outside of KHARMA: notably you can find help in their [matrix room](https://app.element.io/#/room/#parthenon-general:matrix.org)
+Parthenon is an open-source code developed primarily at Los Alamos National Laboratory. It has a broad community outside of KHARMA: for example, you may want to join the development [matrix room](https://app.element.io/#/room/#parthenon-general:matrix.org), and check the open pull requests and issues for a view of ongoing development.
 
 # KHARMA Structure as a Parthenon Code
 
