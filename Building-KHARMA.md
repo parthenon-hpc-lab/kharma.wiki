@@ -9,7 +9,7 @@ This will grab KHARMA's two main dependencies (as well as some incidental things
 2. The [Kokkos](https://github.com/kokkos/kokkos) performance-portability library, originally from SNL.  If they are not present here, many common questions and problems can be answered by the Kokkos [wiki](https://github.com/kokkos/kokkos/wiki) and [tutorials](https://github.com/kokkos/kokkos-tutorials).  Parthenon includes a list of the Parthenon-specific wrappers for Kokkos functions in their [developer guide](https://github.com/lanl/parthenon/blob/develop/docs/development.md).
 
 The dependencies KHARMA needs from the system are ~exactly the same as Parthenon and Kokkos:
-1. A C++14 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, nvc++ (formerly PGI) >= 21.9)
+1. A C++14 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, nvc++ (formerly PGI) >= 21.9, clang++ and derivatives >= 12)
 2. MPI of some sort
 3. Parallel HDF5 compiled against said MPI
 4. (for GPU) CUDA >= 10.2 and a supported C++ compiler as a backend.  More GPU/HPC hardware backends will become available as they are added to Kokkos.
