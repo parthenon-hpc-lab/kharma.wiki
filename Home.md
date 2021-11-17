@@ -1,13 +1,21 @@
-This wiki provides an overview of KHARMA implementation, and documents troubleshooting and gotchas for common bugs when working with the code.
+This wiki provides instructions for building and running KHARMA, and documentation of the format of results.  It also provides an overview of KHARMA implementation, and documents some common gotchas when developing with Kokkos and Parthenon.
 
-If you need an overview of GRMHD and the HARM algorithm, an excellent example is provided [here](https://github.com/vedantdhruv96/iharm2d_v4/wiki).  That wiki covers the equations being solved, and the general methods used to solve them, with references to the original papers where elements of the scheme are described.
+### Usage
 
-There are three key elements specific to KHARMA, which new users should be aware of so that they can read the code:
+Building KHARMA
+
+Running KHARMA
+
+Output format
+
+### Development
+
+The development documentation assumes some familiarity with GRMHD, for example from reading or running another HARM-based code.  If you need an overview of GRMHD and the HARM algorithm, an excellent example is provided [here](https://github.com/vedantdhruv96/iharm2d_v4/wiki).  That wiki covers the equations being solved, and the general methods used to solve them, with references to the original papers where elements of the scheme are described.  When comparing KHARMA's approach, I will nearly always use `iharm3D`, or interchangeably `iharm2d_v4`, which are functionally interchangeable.
+
+There are three key elements specific to KHARMA, which new developers should be aware of so that they can read the code:
 
 1. Use of [Kokkos](https://github.com/AFD-Illinois/kharma/wiki/Kokkos)
-2. Use of Parthenon
-3. Separation of functionality
+2. Use of [Parthenon](https://github.com/AFD-Illinois/kharma/wiki/Parthenon)
+3. Separation of [functionality](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions)
 
-In addition to the usual notes on compiling, running, and interpreting the results of KHARMA simulations, this wiki will cover the three elements above in detail.
-
-Or, if you've developed a Parthenon code before, here's a rundown of just the KHARMA-specific [conventions](https://github.com/AFD-Illinois/kharma/wiki/Kokkos).
+Reading these pages in order should be enough to get you started.  Anyone who has developed Parthenon-based codes before can likely read just the page (3) and get a fair idea of where to start with KHARMA, though I might also recommend reading (2) as it has brief descriptions of KHARMA's packages and approach to modularity, over and above generic Parthenon usage.
