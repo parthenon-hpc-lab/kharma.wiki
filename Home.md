@@ -2,6 +2,8 @@ This wiki provides instructions for building and running KHARMA, and documentati
 
 ### Usage
 
+"The world moves on, another day, another dollar, dollar/but not for me, not for me, all I think about is KHARMA" -- Taylor Swift
+
 [Building KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA)
 
 [Running KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Running-KHARMA)
@@ -9,6 +11,8 @@ This wiki provides instructions for building and running KHARMA, and documentati
 (soon) Output format
 
 ### Development
+
+"tanquam ex ungue leonHARM" -- Johann Bernoulli, probably
 
 The development documentation assumes some familiarity with GRMHD, for example from reading or running another HARM-based code.  If you need an overview of GRMHD and the HARM algorithm, an excellent example is provided [here](https://github.com/vedantdhruv96/iharm2d_v4/wiki).  That wiki covers the equations being solved, and the general methods used to solve them, with references to the original papers where elements of the scheme are described.  When describing KHARMA's approach, I will often compare and contrast with [`iharm3D`](https://github.com/AFD-Illinois/iharm3d/), or interchangeably [`iharm2d_v4`](https://github.com/vedantdhruv96/iharm2d_v4/) -- two extremely similar C-based implementations of HARM from this group, the latter with good introductory documentation.
 
