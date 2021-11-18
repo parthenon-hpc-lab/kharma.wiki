@@ -2,7 +2,7 @@ This wiki provides instructions for building and running KHARMA, and documentati
 
 ### Usage
 
-"The world moves on, another day, another drama, drama/but not for me, not for me, all I think about is KHARMA" -- Taylor Swift
+"The world moves on, another day, another drama, drama/But not for me, not for me, all I think about is KHARMA" -- Taylor Swift
 
 [Building KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA)
 
