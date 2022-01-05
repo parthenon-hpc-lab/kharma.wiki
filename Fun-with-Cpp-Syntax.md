@@ -34,5 +34,7 @@ Good news!  You can now declare variables to have "whatever type I am assigning 
 ### The `const` keyword
 Declaring a variable `const` is an indication that it will not change.  This allows for some extra optimizations, and catches some possible bugs, so KHARMA uses it liberally where it is, or even might be, applicable.  Note that when a *reference* or *pointer* is const, it means that the *reference* will not change, but the *value* may -- that is, values must be declared `const` separately from references.
 
+When listed after member function declarations (for example, in `coordinate_systems.hpp`), `const` indicates that the function will not modify any member variables of the object.  This helps when optimizing functions which will end up on the device side and be called often, like coordinate system transformations.
+
 ### Initializers
 You'll see some variables, usually arrays, initialized with `{0}` to zero their entire extent.  `IndexRange` objects, which are just two-element structs, are sometimes initialized with their values as `IndexRange{start, end}`
