@@ -62,12 +62,18 @@ PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.s
 
 Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particular architecture & set of compile flags, e.g. "SKX" for Skylake-X, "HSW" for Haswell, or "AMDAVX" for Ryzen/EPYC processors, and VOLTA70, TURING75, or AMPERE80 for Nvidia GPUs.  A list of a few common architecture strings is provided in `make.sh`, and a full (usually) up-to-date [list](https://github.com/kokkos/kokkos/wiki/Compiling) is kept in the Kokkos documentation.  (Note `make.sh` needs only the portion of the flag *after* `Kokkos_ARCH_`).
 
+### CUDA-aware MPI
+If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you use is CUDA-aware -- this allows direct communication from GPUs to the network without involving CPU and RAM, which is much faster.  There are notes for particular systems on the [machines](https://github.com/AFD-Illinois/kharma/wiki/Machines) page.
+
 ## Troubleshooting
 ### Known Incompatibilities:
-KHARMA (or, especially Kokkos and Parthenon) push C++14 to its limits, out where some compiler issues or new & untested backend incompatibilities can be exposed.  Here's an incomplete list of known bad combinations:
-* GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function.  It is for unfathomable reasons very widely deployed as the specific compiler on machines.
-* NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+, which are much more commonly deployed as of even 2/2022.
-* Intel SYCL backend, any version before 2022.  SYCL is a moving target in general, YMMV
+
+KHARMA (or, especially Kokkos and Parthenon) push C++14 to its limits, out where some compiler issues or new & untested backend incompatibilities can be exposed.  Generally, the newest versions of modules and compilers are the most likely to work.  Here's an incomplete list of known bad combinations:
+
+* Particularly old compilers or software stacks will present a much more difficult path to compiling than newer code.  This is particularly true of CentOS 7 and derivatives due to an extremely old default `gcc` and `libstdc++` versions.  If a module or stream/package named `devtoolset` is available, this is likely to help.
+* GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function, fixed in 7.3.1 and 8+.  It is for unfathomable reasons very widely deployed as the default compiler on various machines, but if any other stack is available it should be preferred.
+* NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+ or so, which are much more commonly deployed as of even 2/2022.  Generally, the newest version of NVHPC is best.
+* Intel SYCL backend, any version before 2022.  SYCL is a moving target as of 2/2022, YMMV.  Versions make or break compatibility as the standard/Intel versions solidify their differences.
 
 ### Variant won't compile under IBM XLC
 Error looks like
