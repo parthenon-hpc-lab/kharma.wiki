@@ -61,3 +61,10 @@ PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.s
 ```
 
 Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particular architecture & set of compile flags, e.g. "SKX" for Skylake-X, "HSW" for Haswell, or "AMDAVX" for Ryzen/EPYC processors, and VOLTA70, TURING75, or AMPERE80 for Nvidia GPUs.  A list of a few common architecture strings is provided in `make.sh`, and a full (usually) up-to-date [list](https://github.com/kokkos/kokkos/wiki/Compiling) is kept in the Kokkos documentation.  (Note `make.sh` needs only the portion of the flag *after* `Kokkos_ARCH_`).
+
+## Troubleshooting
+### Known Incompatibilities:
+KHARMA (or, especially Kokkos and Parthenon) push C++14 to its limits, out where some compiler issues or new & untested backend incompatibilities can be exposed.  Here's an incomplete list of known bad combinations:
+* GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function.  It is for unfathomable reasons very widely deployed as the specific compiler on machines.
+* NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+, which are much more commonly deployed as of even 2/2022.
+* Intel SYCL backend, any version before 2022.  SYCL is a moving target in general, YMMV
