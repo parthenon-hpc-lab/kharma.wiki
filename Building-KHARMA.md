@@ -68,3 +68,22 @@ KHARMA (or, especially Kokkos and Parthenon) push C++14 to its limits, out where
 * GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function.  It is for unfathomable reasons very widely deployed as the specific compiler on machines.
 * NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+, which are much more commonly deployed as of even 2/2022.
 * Intel SYCL backend, any version before 2022.  SYCL is a moving target in general, YMMV
+
+### Variant won't compile under IBM XLC
+Error looks like
+```
+kharma/external/parthenon/src/../../variant/include/mpark/variant.hpp(1613): error: parameter pack "Ts" was referenced but not expanded
+```
+
+This is because of a bug detailed [here](https://github.com/mpark/variant/issues/77) but fixed only for the Intel compiler.  You can monkey-patch a similar change by making the following edit to `external/variant/include/mpark/config.hpp`:
+
+```diff
+-#if __has_builtin(__type_pack_element) && !(defined(__ICC))
++//#if __has_builtin(__type_pack_element) && !(defined(__ICC))
++#if 0
+ #define MPARK_TYPE_PACK_ELEMENT
+ #endif
+```
+
+### Variant won't compile under SYCL
+This is due to throwing an error, which SYCL disallows in device code.  Removing the throw statement restores the compile, diff soon^TM
