@@ -92,4 +92,17 @@ This is because of a bug detailed [here](https://github.com/mpark/variant/issues
 ```
 
 ### Variant won't compile under SYCL
-This is due to throwing an error, which SYCL disallows in device code.  Removing the throw statement restores the compile, diff soon^TM
+This is due to throwing an error, which SYCL disallows in device code.  Removing the throw statement restores the compile, diff soon^TM.
+
+### "Can't fork" errors
+KHARMA uses a lot of resources per process, and by default uses a lot of processes to compile (`NPROC` in `make.sh` or machine files, which defaults to the total number of threads present on the system).  This is generally fine for workstations and single nodes, however on popular login nodes or community machines you might see the following (e.g. on Frontera):
+
+```
+icpc: error #10103: can't fork process: Resource temporarily unavailable
+make[2]: *** [external/parthenon/src/CMakeFiles/parthenon.dir/driver/multistage.cpp.o] Error 1
+make[2]: *** Waiting for unfinished jobs....
+make[2]: *** [external/kokkos-kernels/src/CMakeFiles/kokkoskernels.dir/impl/generated_specializations_cpp/gauss_seidel_symbolic/Sparse_gauss_seidel_symbolic_eti_DOUBLE_ORDINAL_INT_OFFSET_INT_LAYOUTLEFT_EXECSPACE_OPENMP_MEMSPACE_HOSTSPACE_MEMSPACE_HOSTSPACE.cpp.o] Error 1
+make[1]: *** [external/parthenon/src/CMakeFiles/parthenon.dir/all] Error 2
+```
+
+This means that `make` can't fork new compile processes, which of course ruins the compile.  You can find a less popular node (e.g. with a development job), or turn down the `NPROC` variable at the top of `make.sh`, or wait until the node is not so in-demand.
