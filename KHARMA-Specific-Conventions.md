@@ -25,6 +25,9 @@ KHARMA also defines a function representing every time the code enters or exits 
 
 `Flag` can also print a variable over some region on every invocation, to see when a value is first perturbed -- see `types.hpp` for examples.  It could also potentially be used for defining profiling regions or similar "every-function" operations.
 
+### `Real` vs `GReal` vs `double`
+Currently, there is very little distinction between `Real`, `GReal` and straight `double` variables in KHARMA -- all map to `double` type when it is compiled. However, in the future, when running on consumer GPUs for example, it may become advantageous to define `Real` as `float` instead, to perform most fluid operations in single-precision.  This would almost certainly be with the exception of the magnetic field, and certainly with the exception of the geometry variables and timestep -- hence using explicit `double` declarations for these latter.  The distinction is not so important that it needs to be kept perfectly yet, but I do code with some eye toward enabling Real == float at some point in the future.
+
 ## Variables
 KHARMA splits the usual set of 8 primitive variables for GRMHD into four Parthenon fields: scalars "rho" and "u", and 3-vectors "uvec" and "B".  Primitive versions are prefixed with "prims.", and conserved with "cons.".  Choosing fields with the flag "HD" will select the first three, and "MHD" will select all four.  All flag values can be found under "NameFlag" in the "GRMHD" package, and wrappers for packing HD and MHD variables are available as `GRMHD::PackHDPrims`, `GRMHD::PackHDCons`, etc, overloaded between MeshBlockData and MeshData objects. 
 
