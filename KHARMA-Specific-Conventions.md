@@ -45,4 +45,4 @@ Unless you want to go spelunking for cycles (please!) the only interaction most 
 ## Coordinates
 KHARMA replaces Parthenon's `UniformCoordinates` object with its own subclass, `GRCoordinates`.  `GRCoordinates` objects define several extra functions, in addition to those present in `UniformCartesian`: a translator from zone number `k`, `j`, `i` and Location -> coordinates `x1`, `x2`, `x3` in the native (regular) coordinate system.  It also defines the local metric at several locations in each zone, and connection coefficients at zone centers.  These cached values are carried around as ParArray2D objects (2D since all supported metrics are uniform in X3).
 
-`GRCoordinates` is therefore significantly heavier than `UniformCartesian`, though likely not particularly heavy overall.  There is a compile-time option, `FAST_CARTESIAN`, which prevents geometry caching and returns values ofr Minkowski space instead
+`GRCoordinates` is therefore significantly heavier than `UniformCartesian`, though likely not particularly heavy overall.  There is a compile-time option, `FAST_CARTESIAN`, which prevents geometry caching and returns values of Minkowski space instead
