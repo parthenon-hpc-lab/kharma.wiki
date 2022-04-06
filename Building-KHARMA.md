@@ -1,3 +1,26 @@
+## Container
+If you're just looking to play with KHARMA for small simulations, and specifically do *not* need to:
+1. Run a job using multiple nodes in a cluster with MPI
+2. Run on GPUs
+3. Run on a machine with a non-x86 (ARM/POWER/etc) architecture
+4. Run as efficiently as possible on new x86 CPUs
+
+then consider starting with the KHARMA [container](https://gitlab.com/AFD-Illinois/kharma/container_registry), which avoids compiling the code at all.  For example, to get running in three lines:
+```bash
+$ singularity pull docker://registry.gitlab.com/afd-illinois/kharma:dev
+$ wget https://raw.githubusercontent.com/AFD-Illinois/kharma/stable/pars/orszag_tang.par
+$ singularity run kharma_dev.sif /app/run.sh -i orszag_tang.par
+```
+The container/registry itself is OCI compliant, so it'll work with `docker`, `podman`, etc too (just remember to give the container access to the parameter file!).  The version of KHARMA in `/app` inside the container is difficult to modify and recompile -- however, the container can also be used to compile and run a version cloned from the git repository:
+```bash
+$ git clone https://github.com/AFD-Illinois/kharma.git
+$ cd kharma
+$ git submodule update --init --recursive
+$ singularity shell /path/to/kharma_dev.sif
+Singularity> PREFIX_PATH=/usr/lib64/mpich EXTRA_FLAGS="-DPARTHENON_DISABLE_HDF5_COMPRESSION=ON" ./make.sh clean
+Singularity> ./run.sh -i pars/orszag_tang.par
+```
+
 ## Prerequisites
 First, be sure to check out all of KHARMA's dependencies by running
 ```bash
@@ -70,7 +93,7 @@ If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you us
 
 KHARMA (or, especially Kokkos and Parthenon) push C++14 to its limits, out where some compiler issues or new & untested backend incompatibilities can be exposed.  Generally, the newest versions of modules and compilers are the most likely to work.  Here's an incomplete list of known bad combinations:
 
-* Particularly old compilers or software stacks will present a much more difficult path to compiling than newer code.  This is particularly true of CentOS 7 and derivatives due to an extremely old default `gcc` and `libstdc++` versions.  If a module or stream/package named `devtoolset` is available, this is likely to help.
+* Particularly old compilers or software stacks will present a much more difficult path to compiling than newer code.  This is particularly true of CentOS 7 and derivatives due to an extremely old default `gcc` and `libstdc++` versions.  If possible on such machines, load a newer `gcc` as a module, which might bring with it a more recent standard library as well (other compilers, such as `icc` or `clang` rely on the *system* version of `libstdc++`, and thus even new versions may have trouble compiling KHARMA on old operating systems).  If compiling even with `gcc` proves impossible, you may have to resort to using a container to provide the correct dependencies.
 * GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function, fixed in 7.3.1 and 8+.  It is for unfathomable reasons very widely deployed as the default compiler on various machines, but if any other stack is available it should be preferred.
 * NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+ or so, which are much more commonly deployed as of even 2/2022.  Generally, the newest version of NVHPC is best.
 * Intel SYCL backend, any version before 2022.  SYCL is a moving target as of 2/2022, YMMV.  Versions make or break compatibility as the standard/Intel versions solidify their differences.
@@ -106,3 +129,6 @@ make[2]: *** [external/parthenon/src/CMakeFiles/parthenon.dir/driver/multistage.
 ```
 
 This means that `make` can't fork new compile processes, which of course ruins the compile.  You can find a less popular node (e.g. with a development job), or turn down the `NPROC` variable at the top of `make.sh`, or wait until the node is not so in-demand.
+
+### Text file busy
+When compiling a version of KHARMA that is also being run, the OS will (logically) not replace the binary file `kharma.x` being used by the running program.  The error is usually something like `cp: cannot create regular file '../kharma.host': Text file busy`.  To correct this, invoke `make.sh` again when the run is finished or stopped (or manually run `cp build/kharma/kharma.host .`).
