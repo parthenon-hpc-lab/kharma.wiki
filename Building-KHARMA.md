@@ -42,7 +42,7 @@ And optionally
 
 OR
 
-4. Intel oneAPI >= 22.1 and a compatible OpenCL compiler for Intel GPUs (SYCL/oneAPI support is experimental)
+4. The most recent Intel oneAPI release, and a compatible OpenCL compiler for Intel GPUs (SYCL/oneAPI support is experimental)
 
 All of these should come either as distribution packages for local Linux systems, or as modules on HPC systems, with the exception of parallel HDF5.  Luckily it is quite easy to compile manually, or can be compiled automatically by `make.sh` if the parameter `hdf5` is put on the command line.  KHARMA can also be compiled without MPI, by specifying `nompi` (meaning that in some sense, the only user-provided KHARMA dependencies are a recent C++ compiler and any system libraries).
 
