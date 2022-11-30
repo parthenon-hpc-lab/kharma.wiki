@@ -32,19 +32,19 @@ This will grab KHARMA's two main dependencies (as well as some incidental things
 2. The [Kokkos](https://github.com/kokkos/kokkos) performance-portability library, originally from SNL.  If they are not present here, many common questions and problems can be answered by the Kokkos [wiki](https://github.com/kokkos/kokkos/wiki) and [tutorials](https://github.com/kokkos/kokkos-tutorials).  Parthenon includes a list of the Parthenon-specific wrappers for Kokkos functions in their [developer guide](https://github.com/lanl/parthenon/blob/develop/docs/development.md).
 
 The dependencies KHARMA needs from the system are ~exactly the same as Parthenon and Kokkos:
-1. A C++14 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, nvc++ (formerly PGI) >= 21.9, clang++ and derivatives >= 12)
-2. MPI of some sort
-3. Parallel HDF5 compiled against said MPI
+1. A C++17 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, nvc++ (formerly PGI) >= 21.9, clang++ and derivatives >= 12)
+2. An MPI implementation
+3. Parallel HDF5 compiled against this MPI implementation
 
 And optionally
 
-4. CUDA >= 10.2 and a CUDA-supported C++ compiler
+4. CUDA >= 11.5 and a CUDA-supported C++ compiler
 
 OR
 
-4. Intel oneAPI < 21.4 and a compatible OpenCL compiler for Intel GPUs
+4. Intel oneAPI >= 22.1 and a compatible OpenCL compiler for Intel GPUs (SYCL/oneAPI support is experimental)
 
-All of these should come either as distribution packages for local Linux systems, or as modules on HPC systems, with the exception of parallel HDF5.  Luckily it is quite easy to compile manually (a script is planned to be included with KHARMA soon). Once compiled, the installation location can be specified with the `PREFIX_PATH` variable when building KHARMA, as described below.
+All of these should come either as distribution packages for local Linux systems, or as modules on HPC systems, with the exception of parallel HDF5.  Luckily it is quite easy to compile manually, or can be compiled automatically by `make.sh` if the parameter `hdf5` is put on the command line.  KHARMA can also be compiled without MPI, by specifying `nompi` (meaning that in some sense, the only user-provided KHARMA dependencies are a recent C++ compiler and any system libraries).
 
 ## Build system
 KHARMA uses `cmake` for building, and has a small set of `bash` scripts to handle loading the correct modules and giving the correct arguments to `cmake` on specific systems.  Contributions with additional machine-specific code are welcome, see the examples in `machines/`.
@@ -69,10 +69,15 @@ Several notes:
 * After compiling once successfully, you do *not* need to specify `clean` any longer, unless you change the compiler or the location of dependencies. Invocations without `clean` will recompile only the files you've changed in KHARMA.
 * Since many `conda` environments include a *serial* version of HDF5, having a `conda` environment loaded can prevent `cmake` correctly finding the parallel version.  Unload your conda environments before compiling code!
 * To avoid adding the prefix variables during every compile, create a file `machines/hostname.sh` in the style of other files in that directory, setting any necessary environment variables and/or loading any necessary modules.
+* If you run into issues when compiling, remember to check the "Known Incompatibilities" section of this page.
 
 ### Options
 
-There are two additional useful arguments to `make.sh` (in addition to `clean` and `cuda` described above).
+As mentioned above, there are two additional arguments to `make.sh` specifying dependencies:
+1. `hdf5` will compile a version of HDF5 inline with building KHARMA, using the same compiler and options.  This is an easy way to get a compatible and fast HDF5 implementation, at the cost of extra compile time.  The HDF5 build may not work on all systems.
+2. `nompi` will compile without MPI suppport
+
+There are two additional useful arguments to `make.sh`, for building KHARMA with debugging support:
 1. `debug` will enable the `DEBUG` flag in the code, and more importantly enable bounds-checking in all Kokkos arrays.  Useful for very weird undesired behavior and segfaults.  Note, however, that most KHARMA checks, prints, and debugging output are actually enabled at *runtime*, under the `<debug>` section of the input deck.
 2. `trace` will print each part of a step to `stderr` as it is being run (technically, anywhere with a `FLAG()` statement in the code).  This is useful for pinning down where segfaults are occurring, without manually bisecting the whole code with print statements.
 
@@ -91,12 +96,13 @@ If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you us
 ## Troubleshooting
 ### Known Incompatibilities:
 
-KHARMA (or, especially Kokkos and Parthenon) push C++14 to its limits, out where some compiler issues or new & untested backend incompatibilities can be exposed.  Generally, the newest versions of modules and compilers are the most likely to work.  Here's an incomplete list of known bad combinations:
+KHARMA (or, especially Kokkos and Parthenon) push C++ to its limits, out where some compiler issues or new & untested backend incompatibilities can be exposed.  Generally, the newest versions of modules and compilers are the most likely to work.  Here's an incomplete list of known bad combinations:
 
-* Particularly old compilers or software stacks will present a much more difficult path to compiling than newer code.  This is particularly true of CentOS 7 and derivatives due to an extremely old default `gcc` and `libstdc++` versions.  If possible on such machines, load a newer `gcc` as a module, which might bring with it a more recent standard library as well (other compilers, such as `icc` or `clang` rely on the *system* version of `libstdc++`, and thus even new versions may have trouble compiling KHARMA on old operating systems).  If compiling even with `gcc` proves impossible, you may have to resort to using a container to provide the correct dependencies.
+* If you attempt to compile KHARMA with a version of CUDA before 11.2, `nvcc` will crash during compilation with the error: `Error: Internal Compiler Error (codegen): "there was an error in verifying the lgenfe output!"` (see the relevant Kokkos [bug](https://github.com/kokkos/kokkos/issues/3496)).  This is a bug in `nvcc`'s support of `constexpr` in C++17, fixed in 11.2.  This *appears* to be independent of which host compiler is used, but be aware that on some systems (e.g., Summit) the compiler choice affects which CUDA version is loaded.
+* In general, older compilers or software stacks will present a much more difficult path to compiling than newer code.  This is particularly true of CentOS 7 and derivatives due to extremely old default versions of `gcc` and particularly `libstdc++`.  If possible on such machines, load a newer `gcc` as a module, which might bring with it a more recent standard library as well (other compilers, such as `icc` or `clang` rely on the *system* version of `libstdc++`, and thus even new versions of these may have trouble compiling KHARMA on old operating systems).  If compiling even with `gcc` proves impossible, you may have to resort to using a container to provide the correct dependencies.
 * GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function, fixed in 7.3.1 and 8+.  It is for unfathomable reasons very widely deployed as the default compiler on various machines, but if any other stack is available it should be preferred.
-* NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+ or so, which are much more commonly deployed as of even 2/2022.  Generally, the newest version of NVHPC is best.
-* Intel SYCL backend, any version before 2022.  SYCL is a moving target as of 2/2022, YMMV.  Versions make or break compatibility as the standard/Intel versions solidify their differences.
+* NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+, which are now more commonly deployed, or at least available.  Generally, the newest version of NVHPC is best.
+* Intel oneAPI implementation of SYCL, any version before the most recent.  SYCL is a moving target: Kokkos tends to support only the most recent release, and at best we nominally do the same.
 
 ### Variant won't compile under IBM XLC
 Error looks like
