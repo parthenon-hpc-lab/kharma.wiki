@@ -32,7 +32,7 @@ This will grab KHARMA's two main dependencies (as well as some incidental things
 2. The [Kokkos](https://github.com/kokkos/kokkos) performance-portability library, originally from SNL.  If they are not present here, many common questions and problems can be answered by the Kokkos [wiki](https://github.com/kokkos/kokkos/wiki) and [tutorials](https://github.com/kokkos/kokkos-tutorials).  Parthenon includes a list of the Parthenon-specific wrappers for Kokkos functions in their [developer guide](https://github.com/lanl/parthenon/blob/develop/docs/development.md).
 
 The dependencies KHARMA needs from the system are ~exactly the same as Parthenon and Kokkos:
-1. A C++17 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, nvc++ (formerly PGI) >= 21.9, clang++ and derivatives >= 12)
+1. A C++17 compliant compiler with OpenMP (tested on several of GCC >= 8, Intel >= 19, NVHPC >= 21.9, clang++ and derivatives >= 12)
 2. An MPI implementation
 3. Parallel HDF5 compiled against this MPI implementation
 
@@ -44,7 +44,7 @@ OR
 
 4. The most recent Intel oneAPI release, and a compatible OpenCL compiler for Intel GPUs (SYCL/oneAPI support is experimental)
 
-All of these should come either as distribution packages for local Linux systems, or as modules on HPC systems, with the exception of parallel HDF5.  Luckily it is quite easy to compile manually, or can be compiled automatically by `make.sh` if the parameter `hdf5` is put on the command line.  KHARMA can also be compiled without MPI, by specifying `nompi` (meaning that in some sense, the only user-provided KHARMA dependencies are a recent C++ compiler and any system libraries).
+All of these should come either as distribution packages for local Linux systems, or as modules on HPC systems, with the exception of parallel HDF5.  Luckily it is quite easy to compile manually. KHARMA's build script `make.sh` can attempt to compile a compatible version of HDF5 if the parameter `hdf5` is passed on the command line.  KHARMA can also be compiled without MPI, by specifying `nompi`, meaning that KHARMA can be built using only a compiler if necessary.
 
 ## Build system
 KHARMA uses `cmake` for building, and has a small set of `bash` scripts to handle loading the correct modules and giving the correct arguments to `cmake` on specific systems.  Contributions with additional machine-specific code are welcome, see the examples in `machines/`.
@@ -66,7 +66,7 @@ PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER ./make.sh clean
 If you need to specify multiple custom-installed dependencies (e.g. CUDA), you can set PREFIX_PATH="/path/to/one;/path/to/two".  PREFIX_PATH does not support spaces in paths, because shell escapes are hard.
 
 Several notes:
-* After compiling once successfully, you do *not* need to specify `clean` any longer, unless you change the compiler or the location of dependencies. Invocations without `clean` will recompile only the files you've changed in KHARMA.
+* After compiling once successfully, you generally will not need to specify `clean` any longer, thus avoiding full recompilation for small changes.  If you want to change target arch, compiler, or any of the CMakeLists files, however, -- `clean` is generally the more repeatable experience.
 * Since many `conda` environments include a *serial* version of HDF5, having a `conda` environment loaded can prevent `cmake` correctly finding the parallel version.  Unload your conda environments before compiling code!
 * To avoid adding the prefix variables during every compile, create a file `machines/hostname.sh` in the style of other files in that directory, setting any necessary environment variables and/or loading any necessary modules.
 * If you run into issues when compiling, remember to check the "Known Incompatibilities" section of this page.
