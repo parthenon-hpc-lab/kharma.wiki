@@ -75,7 +75,7 @@ Several notes:
 
 As mentioned above, there are two additional arguments to `make.sh` specifying dependencies:
 1. `hdf5` will compile a version of HDF5 inline with building KHARMA, using the same compiler and options.  This is an easy way to get a compatible and fast HDF5 implementation, at the cost of extra compile time.  The HDF5 build may not work on all systems.
-2. `nompi` will compile without MPI suppport
+2. `nompi` will compile without MPI suppport, for running on a single GPU or CPU.
 
 There are two additional useful arguments to `make.sh`, for building KHARMA with debugging support:
 1. `debug` will enable the `DEBUG` flag in the code, and more importantly enable bounds-checking in all Kokkos arrays.  Useful for very weird undesired behavior and segfaults.  Note, however, that most KHARMA checks, prints, and debugging output are actually enabled at *runtime*, under the `<debug>` section of the input deck.
