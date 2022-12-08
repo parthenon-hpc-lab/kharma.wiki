@@ -23,3 +23,14 @@ This is followed by a large synchronous `TaskRegion` where we perform several op
 8. If fluid variables are evolved explicitly, copying a guess for the UtoP solver.
 
 The next `TaskRegion` is an asynchronous one that is performed over all meshblocks concurrently. It executes the `PreFillDerived`, `FillDerived` and `PostFillDerived` calls for all the packages by calling Parthenon's `Update::FillDerived` function. This call rather surreptitiously carries out a lot of vital operations, applies floors (and instability limits for EMHD problems), performs UtoP for fluid variables and syncs `pflag` to name a few.
+
+The driver then performs a boundary sync. This needs to be a synchronous region.
+
+This is followed by an asynchronous region that,
+1. Fixes zones where UtoP failed (this is only done if we updated fluid variables explicitly) over the entire domain.
+2. Applies physical boundary conditions.
+3. Performs any operations that need to be done post-sub-step, for eg, heating electrons.
+4. A global PtoU call to ensure conserved vars and primitives are in sync.
+5. Compute time step.
+
+The final `TaskRegion` is a secondary boundary sync that is executed only if `two_sync` is enabled in the `GRMHD` package. This is a safeguard to ensure the ghost zone primitives are identical their physical counterpart, a strategy similar to the one employed in [iharm3d](https://github.com/AFD-Illinois/iharm3d).
