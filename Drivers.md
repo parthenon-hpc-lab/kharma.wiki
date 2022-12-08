@@ -4,7 +4,7 @@ A Driver contains a list of tasks that are to be performed each (sub-)step. This
 
 # ImexDriver
 
-Much like the `HARMDriver`, the `ImexDriver` starts off with counting the packages that are loaded and allocates the required number of fluid states each sub-step. There are however two key differences,
+Much like the `HARMDriver`, the `ImexDriver` starts off with counting the packages that are loaded and allocates the required number of fluid states each sub-step. There are however three key differences,
 
 * The `ImexDriver` needs the implicit package to be loaded. This is because there are certain flags that the driver needs to know during execution in order to update variables appropriately (implicitly vs explicitly).
 * It also needs two additional fluid states - one for the implicit solver, and one for the linesearch operation performed in the solver.
