@@ -1,0 +1,1 @@
+Packages are Parthenon's way of introducing modularity in the code in the way of physics and features. Each package has its own namespace within which we define its local variables, global variables (via the `params` object, an instance of `parthenon::Params`).
