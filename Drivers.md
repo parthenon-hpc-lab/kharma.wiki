@@ -33,4 +33,4 @@ This is followed by an asynchronous region that,
 4. A global PtoU call to ensure conserved vars and primitives are in sync.
 5. Compute time step.
 
-The final `TaskRegion` is a secondary boundary sync that is executed only if `two_sync` is enabled in the `GRMHD` package. This is a safeguard to ensure the ghost zone primitives are identical their physical counterpart, a strategy similar to the one employed in [iharm3d](https://github.com/AFD-Illinois/iharm3d).
+The final `TaskRegion` is a secondary boundary sync that is executed only if `two_sync` is enabled in the `GRMHD` package. This is a safeguard to ensure the ghost zone primitives are identical to their physical counterpart, a strategy similar to the one employed in [iharm3d](https://github.com/AFD-Illinois/iharm3d).
