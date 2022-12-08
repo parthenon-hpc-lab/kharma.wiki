@@ -1,1 +1,3 @@
-Packages are Parthenon's way of introducing modularity in the code in the way of physics and features. Each package has its own namespace within which we define its local variables, global variables (via the `params` object, an instance of `parthenon::Params`), its functions and its tasks.
+Packages are Parthenon's way of introducing modularity in the code in the way of physics and features. Each package has its own namespace within which we define its local variables, global variables (via the `params` object, an instance of `parthenon::Params`), its functions, and its tasks. 
+
+A brief intro to packages in KHARMA is provided [here](https://github.com/AFD-Illinois/kharma/wiki/Parthenon#packages); if you're interested in the details, we expound on KHARMA's packages on this page.
