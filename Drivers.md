@@ -21,3 +21,5 @@ This is followed by a large synchronous `TaskRegion` where we perform several op
 6. Copying an initial guess for the implicit solver to the `md_solver` fluid state ONLY for the variables that are tagged `isImplicit`, and performing an implicit update.
 7. Following the implicit update, `md_solver` contains the updated primitives. These are copied into the final state of the sub-step.
 8. If fluid variables are evolved explicitly, copying a guess for the UtoP solver.
+
+The next `TaskRegion` is an asynchronous one that is performed over all meshblocks concurrently. It executes the `PreFillDerived`, `FillDerived` and `PostFillDerived` calls for all the packages by calling Parthenon's `Update::FillDerived` function. This call rather surreptitiously carries out a lot of vital operations, applies floors (and instability limits for EMHD problems), performs UtoP for fluid variables and syncs `pflag` to name a few.
