@@ -8,3 +8,13 @@ Much like the `HARMDriver`, the `ImexDriver` starts off with counting the packag
 
 * The `ImexDriver` needs the implicit package to be loaded. This is because there are certain flags that the driver needs to know during execution in order to update variables appropriately (implicitly vs explicitly).
 * It also needs two additional fluid states - one for the implicit solver, and one for the linesearch operation performed in the solver.
+* TODO: prims as fundamentals
+
+It is probably worth noting that while the driver can handle ImEx schemes, it can also perform a fully explicit update. The advantage of using the `ImExDriver` over the `HARMDriver` for a fully explicit update has to do with the fact that this driver treats primitives as fundamental variables. This is favorable in the case of problems where one needs to define the primitives at physical boundaries manually eg., the conducting atmosphere test.
+
+This is followed by a large synchronous `TaskRegion` where we perform several operations over the entire mesh, 
+1. Calculating the fluxes through all faces and the local wavespeeds.
+2. Performing Flux-CT to ensure divergence-free magnetic fields at zone corners.
+3. Computing the flux divergence.
+4. Evaluating all the explicit sources based on the packages (physics) invoked.
+5. 
