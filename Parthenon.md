@@ -14,9 +14,11 @@ Parthenon is a framework, meaning that it controls the flow of the KHARMA execut
 
 ## Drivers
 
-A Driver represents a fundamental capability of the code.  KHARMA currently has one driver, `HARMDriver`, which implements the HARM algorithm (and all current supported variations on the scheme, e.g. electrons, magnetic field constraints, fluxes, floors, etc).  It is likely this will be the code's only driver for the foreseeable future, as straightforward physics extensions do *not* merit writing a whole new driver.  That is, algorithms incorporating e.g. M1 closure, semi-implicit time-stepping, etc. likely share too much code to warrant switching out this fundamental piece of the design.
+A Driver represents a fundamental capability of the code.  KHARMA currently has one driver, `HARMDriver`, which implements the HARM algorithm (and all current supported variations on the scheme, e.g. electrons, magnetic field constraints, fluxes, floors, etc). Straightforward physics extensions do *not* merit writing a whole new driver as it is quite likely they share too much code to warrant switching out this fundamental piece of the design. If one wishes to add new physics, it is quite likely an existing driver has a `TaskCollection` that handles tasks in the way they'd like it to. Instead, one should try and define a new package that incorporates the new physics and include calls to the tasks in that package in an existing driver at the appropriate place.
 
 However, one could imagine implementing an entirely separate driver to e.g. compute an average over previous snapshot files, or create a ray-traced image -- anything that represents a totally separate mode of operation, with completely different ideas of what "initialization" or "execution" means.
+
+Drivers are discussed in detail [here](https://github.com/AFD-Illinois/kharma/wiki/Drivers).
 
 ## Packages
 
