@@ -18,7 +18,7 @@ A Driver represents a fundamental capability of the code.  KHARMA currently has 
 
 However, one could imagine implementing an entirely separate driver to e.g. compute an average over previous snapshot files, or create a ray-traced image -- anything that represents a totally separate mode of operation, with completely different ideas of what "initialization" or "execution" means.
 
-Drivers are discussed in detail [here](https://github.com/AFD-Illinois/kharma/wiki/Drivers).
+Drivers in KHARMA are discussed in detail [here](https://github.com/AFD-Illinois/kharma/wiki/Drivers).
 
 ## Packages
 
