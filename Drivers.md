@@ -18,6 +18,6 @@ This is followed by a large synchronous `TaskRegion` where we perform several op
 3. Computing the flux divergence.
 4. Evaluating all the explicit sources based on the packages (physics) invoked.
 5. Updating all explicit variables and computing the primitives so that they are in lockstep with the conserved variables.
-6. Copy an initial guess for the implicit solver to the `md_solver` fluid state ONLY for the variables that are tagged `isImplicit`, and perform an implicit update by calling the implicit package.
+6. Copying an initial guess for the implicit solver to the `md_solver` fluid state ONLY for the variables that are tagged `isImplicit`, and performing an implicit update.
 7. Following the implicit update, `md_solver` contains the updated primitives. These are copied into the final state of the sub-step.
-8. If fluid variables are evolved explicitly, we need to copy a guess for the UtoP solver.
+8. If fluid variables are evolved explicitly, copying a guess for the UtoP solver.
