@@ -7,7 +7,7 @@ Unless marked `private`, packages can access variables declared in other package
 auto gam = pmb->packages.Get("GRMHD")->Param<Real>("gamma");
 ```
 
-Every package has an`Initialize` method declared in its namespace where its variables are registered. The `ProcessPackages` function defined in the `KHARMA` namespace loads the required packages during startup. As explained in the section on the (ImEx driver)[https://github.com/AFD-Illinois/kharma/wiki/Drivers#imexdriver], the `Implicit` package is loaded by default if the driver is ImEx. Additionally, KHARMA initializes the `GRMHD`, `Globals` and `floors` package by default.
+Every package has an`Initialize` method declared in its namespace where its variables are registered. The `ProcessPackages` function defined in the `KHARMA` namespace loads the required packages during startup. As explained in the section on the [ImEx driver](https://github.com/AFD-Illinois/kharma/wiki/Drivers#imexdriver), the `Implicit` package is loaded by default if the driver is ImEx. Additionally, KHARMA initializes the `GRMHD`, `Globals` and `floors` package by default.
 
 
 
