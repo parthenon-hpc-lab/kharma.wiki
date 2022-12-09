@@ -84,5 +84,23 @@ Additionally, the package has two device side functions `calc_residual` and `cal
 
 # EMHD
 
+The EMHD package includes anisotropic heat conduction and momentum transport. The theory is detailed in [this work](https://doi.org/10.1088/0004-637X/810/2/162) and in the theory subsection we present just the governing equations with variable definitions for brevity.
+
+## Theory
+
+The evolution equations for the extended magnetohydrodynamics model are,
+
+$$ \nabla_{\mu}(nu^{\mu}) = 0,$$
+
+$$ \nabla_{\mu}T^{\mu}_{\nu} = 0,$$
+
+$$ \nabla_{\nu}^{*}F^{\mu\nu} = 0,$$
+
+$$ \nabla_{\mu}(\tilde{q}u^{\mu}) = -\frac{\tilde{q} - \tilde{q}_{0}}{\tau_R} + \frac{\tilde{q}}{2}\nabla_{\mu}u^{\mu},$$
+$$ \nabla_{\mu}(\Delta\tilde{P}u^{\mu}) = -\frac{\Delta\tilde{P} - \Delta\tilde{P}_{0}}{\tau_R} + \frac{\Delta\tilde{P}}{2}\nabla_{\mu}u^{\mu}$$,
+
+where the first three equations are similar to those for ideal magnetohydrodynamics (see [here](https://github.com/vedantdhruv96/iharm2d_v4/wiki/A-GRMHD-primer)), and the latter two dictate the evolution of the new non-ideal variables - conductive heat flux scalar $q$ and pressure anisotropy $\Delta P$. These equations are derived from the second law of thermodynamics (the derivation is present in section 4 of [the paper](https://doi.org/10.1088/0004-637X/810/2/162))
+
+
 
   
