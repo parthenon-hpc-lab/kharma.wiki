@@ -42,16 +42,25 @@ The implicit solver is essentially a multidimensional Newton-Raphson scheme. In 
 
 As is the case for the multidimensional Newton-Raphson scheme, the solver computes a Jacobian $\boldsymbol{J}(\boldsymbol{P})$ and solves for the equation $\boldsymbol{J}(\boldsymbol{P})\cdot\boldsymbol{\delta P} = -\boldsymbol{R}(\boldsymbol{P})$ where $\boldsymbol{\delta P}$ is the update to the primitives in one iteration of the solve. The step length $\boldsymbol{\delta P}$ is the direction in which the update must take place; however, it is possible that when one is close to the solution, updating $\boldsymbol{P}$ with $\boldsymbol{\delta P}$ can overstep the solution. To avoid this, the solve includes a backtracking line search where we select a suitable step length $\lambda$ and update the primitives like $\boldsymbol{P} = \boldsymbol{P} + \lambda\boldsymbol{\delta P}$.
 
+NOTE: This is a local solve ie., it minimizes the residual and computes the update to the primitives on a zone-by-zone basis.
+
 The details of the scheme are present in section 3 of [this paper](https://iopscience.iop.org/article/10.3847/1538-4357/aa5f55).
 
 ## Package variables and constants
 
 The `Implicit` package defines a bunch of constants that are relevant to the implicit solve. These are,
 
-* `min_nonlinear_iter` (default: 1) - The minimum number of iterations that must be performed by the solver.
-* `max_nonlinear_iter` (default: 3) - The maximum number of iterations that must be performed by the solver.
-* `rootfind_tol` (default: 1.e-12)  - The tolerance that must be met during the solve to consider it a success.
-* `jacobian_delta` (default: 4.e-8) - The small change considered for each primitive - $\Delta P$ - to compute the Jacobian.
+* `min_nonlinear_iter` (default: `1`) - The minimum number of iterations that must be performed by the solver.
+* `max_nonlinear_iter` (default: `3`) - The maximum number of iterations that must be performed by the solver.
+* `rootfind_tol` (default: `1.e-12`) - The tolerance that must be met during the solve to consider it a success.
+* `jacobian_delta` (default: `4.e-8`) - The small change considered for each primitive - $\Delta P$ - to compute the Jacobian.
+* `use_qr` (default: `true`) - A boolean that dictates whether the QR decomposition should be considered while solving the system of linear equations. If `false`, the solver uses LU decomposition. While QR has certain stability benefits, we've found that it can lead to potentially inaccurate results when performing a >= 8x8 solve on GPUs.
+* `linesearch` (default: `true`) - A boolean that decides if backtracking linesearch must be performed.
+
+The following arguments are relevant only if linesearch has been enabled.
+
+* `max_linesearch_iter` (default: `3`) - The maximum number of iterations that must be performed by the linesearch.
+* `linesearch_eps` (default: `1.e-4`) - 
 
 # EMHD
 
