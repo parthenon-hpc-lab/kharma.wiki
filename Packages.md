@@ -75,8 +75,10 @@ The package contains a single task `Step` that performs the solve over the impli
 The syntax for the rest of the task is much like KHARMA's `GetFlux`. We first estimate the scratch memory required and launch a Kokkos kernel (aka. _parallel dispatch_). Inside the outer for loop (across blocks and along X3 and X2) we allocate temporaries using Parthenon's ScratchPad and initialize them using the corresponding `MeshBlockPack`. In the inner for loop (along X1) we define Kokkos subviews - slices over the scratchpads - that are lightweight and faster.  The remainder of the computational body carries out the necessary operations needed to update the primitives,
 
 1. Compute and save implicit source terms. Currently, we only include source terms for the EMHD variables, but one can just as easily include function calls for other implicit sources.
-2. Compute the Jacobian
-3. Solve the system of equations 
+2. Compute the Jacobian.
+3. Solve the system of equations (refer [this](https://github.com/AFD-Illinois/kharma/wiki/Packages#overview-of-the-solve)) for the update $\boldsymbol{\delta P}$.
+4. Perform linesearch to estimate the right step length.
+5. Update the primitives, calculate the residual and its L2 norm.
 
 
 # EMHD
