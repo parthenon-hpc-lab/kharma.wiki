@@ -44,7 +44,12 @@ As is the case for the multidimensional Newton-Raphson scheme, the solver comput
 
 The details of the scheme are present in section 3 of [this paper](https://iopscience.iop.org/article/10.3847/1538-4357/aa5f55).
 
-The `Implicit` package defines a bunch of constants that are relevant to the implicit solve.   
+## Package variables and constants
+
+The `Implicit` package defines a bunch of constants that are relevant to the implicit solve. These are,
+
+* `min_nonlinear_iter` (default: 1) - The minimum number of iterations that must be performed by the solver.
+* `max_nonlinear_iter` (default: 3) - The maximum number of iterations that must be performed by the solver. 
 
 # EMHD
 
