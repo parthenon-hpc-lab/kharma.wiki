@@ -130,6 +130,13 @@ $$ S \sim \textcolor{blue}{\frac{\tilde{q}}{\tau_R}} + \bigg(\textcolor{blue}{\f
 
 The terms are in blue are treated implicitly and the rest are computed explicitly prior to the solve. The first term on the RHS has a factor of $1/{\tau_R}$ and can be a potentially small term. We therefore treat it implicitly (this is done in `EMHD::implicit_sources`). The remainder of the implicit terms contain a time derivative and NEED to be calculated within the solver the fluid state is iteratively updated (`EMHD::time_derivative_sources`). The terms in black are computationally expensive and do not warrant an implicit update; they are therefore computed prior to the solve via `EMHD::AddSource`.
 
+## Package variables and constants
+
+The `EMHD` package defines a bunch of constants 
+
+* `min_nonlinear_iter` (default: `1`) - The minimum number of iterations that must be performed by the solver.
+* `max_nonlinear_iter` (default: `3`) - The maximum number of iterations that must be performed by the solver.
+
 
 
 
