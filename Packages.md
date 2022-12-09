@@ -60,13 +60,18 @@ The `Implicit` package defines a bunch of constants that are relevant to the imp
 The following arguments are relevant only if linesearch has been enabled.
 
 * `max_linesearch_iter` (default: `3`) - The maximum number of iterations that must be performed by the linesearch.
-* `linesearch_eps` (default: `1.e-4`) - A parameter that determines if the rate of decrease of $\boldsymbole{R}$ is small enough to exit linesearch.
+* `linesearch_eps` (default: `1.e-4`) - A parameter that determines if the rate of decrease of $\boldsymbol{R}$ is small enough to exit linesearch.
 * `linesearch_lambda` (default: `1.0`) - The initial value of the step length.
 
 Additionally, the `Implicit` package defines to two scalar fields,
 
 * `solve_norm` - The L2 norm of the residual.
 * `solve_fail` - It is possible that the solver may not converge to a physically viable solution in zones where the loss landscape is difficult to navigate. In these scenarios, we manually backtrack by setting the step length to 0.1, recording the failure by setting `solve_fail` to `1`, and performing the linesearch. In the event the manual backtrack is not sufficient, we set `solve_fail` to `2` and exit the solver (for that particular zone). Later, we consider the average of the primitives of the neighboring zones that did converge.
+
+## Package tasks and functions
+
+The package contains a single task `Step` that performs the solve over the implicit variables. This task is called by the `ImexDriver` after the explicit variables are updated. Since we are only concerned with evolving the implicit variables, we need to reorder the variables in relevant fluid states. We achieve this with the package's `get_ordered_names` function. The function does this by leveraging metadata flags. The function creates a vector of `MetadataFlag` by picking variables marked with the `ImplicitFlag` first and then those marked with `ExplicitFlag`. We then pack the variables according to this order in all fluid states via Parthenon's `PackVariables` function, and finally generate a `VarMap` to refer to the right variable index. VarMaps are explained in detail [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions#varmap).
+
 
 # EMHD
 
