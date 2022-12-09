@@ -79,7 +79,7 @@ The syntax for the rest of the task is much like KHARMA's `GetFlux`. We first es
 3. Solve the system of equations (refer [this](https://github.com/AFD-Illinois/kharma/wiki/Packages#overview-of-the-solve)) for the update $\boldsymbol{\delta P}$.
 4. Perform linesearch to estimate the right step length.
 5. Update the primitives, calculate the residual and its L2 norm.
-`
+
 Additionally, the package has two device side functions `calc_residual` and `calc_jacobian` that are defined in the package's header file and as the name implies compute the residual and jacobian respectively.
 
 # EMHD
@@ -108,7 +108,17 @@ This is done to increase the stability of the numerical implementation of these 
 
 $$ q_0\equiv -\rho\chi\hat{b}^{mu}(\nabla_{\mu}\Theta + \Theta a_{\mu}),$$
 
-$$\Delta P_{0}\equiv 3\rho\nu(\hat{b}^{\mu}\hat{b}^{\nu}\nabla_{\mu}u_{\nu} - \frac{1}{3}\nabla_{\mu}u^{\mu}) .$$
+$$\Delta P_{0}\equiv 3\rho\nu(\hat{b}^{\mu}\hat{b}^{\nu}\nabla_{\mu}u_{\nu} - \frac{1}{3}\nabla_{\mu}u^{\mu}).$$
+
+Note that the stress-energy tensor $T^{\mu\nu}$ is defined as,
+
+$$ T^{\mu\nu} \equiv (\rho + u + p + b^2)u^{\mu}u^{\nu} + (p + \frac{b^2}{2})g^{\mu\nu} - b^{\mu}b^{\nu} + q(\hat{b}^{\mu}u^{\nu} + u^{\mu}\hat{b}^{\nu}) - \Delta P (\hat{b}^{\mu}\hat{b}^{\nu} - \frac{1}{3}(g^{\mu\nu} + u^{\mu}u^{\nu})). $$
+
+## Numerical implementation
+
+The magnetic field variables are updated explicitly prior to the implicit solver. Therefore, a full non-ideal run contains 7 variables to be updated implicitly and it utilizes the newly updated B-field.
+
+We now elucidate how the various source terms are computed ie., explicitly or implicitly. The source terms for the internal energy and velocity field are evaluated explicitly in `Flux::AddSource` prior to the solve. Since the evolution equation for the rest-mass density and magnetic fields contains no source terms we are done calculating all the source terms for the ideal MHD sector. For the two remaining  equations corresponding to the non-ideal equations we selectively evaluate some explicitly and some implicitly. Let's consider the evolution equation for $\tilde{q}$ as an example (the same will apply for $\Delta\tilde{P}$),
 
 
  
