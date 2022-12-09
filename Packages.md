@@ -60,7 +60,13 @@ The `Implicit` package defines a bunch of constants that are relevant to the imp
 The following arguments are relevant only if linesearch has been enabled.
 
 * `max_linesearch_iter` (default: `3`) - The maximum number of iterations that must be performed by the linesearch.
-* `linesearch_eps` (default: `1.e-4`) - 
+* `linesearch_eps` (default: `1.e-4`) - A parameter that determines if the rate of decrease of $\boldsymbole{R}$ is small enough to exit linesearch.
+* `linesearch_lambda` (default: `1.0`) - The initial value of the step length.
+
+Additionally, the `Implicit` package defines to two scalar fields,
+
+* `solve_norm` - The L2 norm of the residual.
+* `solve_fail` - It is possible that the solver may not converge to a physically viable solution in zones where the loss landscape is difficult to navigate. In these scenarios, we manually backtrack by setting the step length to 0.1, recording the failure by setting `solve_fail` to `1`, and performing the linesearch. In the event the manual backtrack is not sufficient, we set `solve_fail` to `2` and exit the solver (for that particular zone). Later, we consider the average of the primitives of the neighboring zones that did converge.
 
 # EMHD
 
