@@ -128,11 +128,11 @@ What is worth noting is that $q_0$ and the final term on the RHS contain the pes
 
 $$ S \sim \textcolor{blue}{\frac{\tilde{q}}{\tau_R}} + \bigg(\textcolor{blue}{\frac{\partial_{}t\Theta}{\tau_R}} + \frac{\partial_{i}\Theta}{\tau_R}\bigg) + \bigg(\textcolor{blue}{u^{t}\partial_{t} u_{\mu}} + u^{i}\partial_{i}u_{\mu} + \Gamma_{\mu\nu\kappa}u^{\nu}u^{\kappa}\bigg) + \tilde{q}\bigg(\textcolor{blue}{\partial_{t}u^{t}} + \partial_{i}u^{i} + g^{\mu\nu}\Gamma^{\kappa}_{\mu\nu}u_{\kappa}\bigg).$$
 
-The terms are in blue are treated implicitly and the rest are computed explicitly prior to the solve. The first term on the RHS has a factor of $1/{\tau_R}$ and can be a potentially small term. We therefore treat it implicitly (this is done in `EMHD::implicit_sources`). The remainder of the implicit terms contain a time derivative and NEED to be calculated within the solver the fluid state is iteratively updated (`EMHD::time_derivative_sources`). The terms in black are computationally expensive and do not warrant an implicit update; they are therefore computed prior to the solve via `EMHD::AddSource`.
+The terms are in blue are treated implicitly and the rest are computed explicitly prior to the solve. The first term on the RHS has a factor of $1/{\tau_R}$ and can be a potentially small term. We therefore treat it implicitly (this is done in `EMHD::implicit_sources`). The remainder of the implicit terms contain a time derivative and NEED to be calculated within the solver as the fluid state is iteratively updated (`EMHD::time_derivative_sources`). The terms in black are computationally expensive and do not warrant an implicit update; they are therefore evaluated prior to the solve via `EMHD::AddSource` and passed as arguments to `Implicit::Step`.
 
 ## Package variables and constants
 
-The `EMHD` package defines a bunch of constants 
+Many of the constants in the `EMHD` package have to do with the closure 
 
 * `min_nonlinear_iter` (default: `1`) - The minimum number of iterations that must be performed by the solver.
 * `max_nonlinear_iter` (default: `3`) - The maximum number of iterations that must be performed by the solver.
