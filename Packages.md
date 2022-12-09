@@ -70,9 +70,13 @@ Additionally, the `Implicit` package defines to two scalar fields,
 
 ## Package tasks and functions
 
-The package contains a single task `Step` that performs the solve over the implicit variables. This task is called by the `ImexDriver` after the explicit variables are updated. Since we are only concerned with evolving the implicit variables, we need to reorder the variables in relevant fluid states. We achieve this with the package's `get_ordered_names` function. The function does this by leveraging metadata flags. The function creates a vector of `MetadataFlag` by picking variables marked with the `ImplicitFlag` first and then those marked with `ExplicitFlag`. We then pack the variables according to this order in all fluid states via Parthenon's `PackVariables` function, and finally generate a `VarMap` to refer to the right variable index. VarMaps are explained in detail [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions#varmap).
+The package contains a single task `Step` that performs the solve over the implicit variables. This task is called by the `ImexDriver` after the explicit variables are updated. Since we are only concerned with evolving the implicit variables, we need to reorder the variables in relevant fluid states. We achieve this with the package's `get_ordered_names` function. It does this by leveraging metadata flags. The function creates a vector of `MetadataFlag` by picking variables marked with the `ImplicitFlag` first and then those marked with `ExplicitFlag`. We then pack the variables in this order in all fluid states via Parthenon's `PackVariables` function, and finally generate a `VarMap` to refer to the right variable index. VarMaps are explained in detail [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions#varmap).
 
-The syntax for the rest of the task is much like KHARMA's `GetFlux`. We first estimate the scratch memory required and launch a Kokkos kernel (aka. _parallel dispatch_). Inside the outer for loop (over blocks and along X3 and X2) we allocate temporaries using Parthenon's ScratchPad abstraction and initialize them using the corresponding `MeshBlockPack`.
+The syntax for the rest of the task is much like KHARMA's `GetFlux`. We first estimate the scratch memory required and launch a Kokkos kernel (aka. _parallel dispatch_). Inside the outer for loop (across blocks and along X3 and X2) we allocate temporaries using Parthenon's ScratchPad and initialize them using the corresponding `MeshBlockPack`. In the inner for loop (along X1) we define Kokkos subviews - slices over the scratchpads - that are lightweight and faster.  The remainder of the computational body carries out the necessary operations needed to update the primitives,
+
+1. Compute and save implicit source terms. Currently, we only include source terms for the EMHD variables, but one can just as easily include function calls for other implicit sources.
+2. Compute the Jacobian
+3. Solve the system of equations 
 
 
 # EMHD
