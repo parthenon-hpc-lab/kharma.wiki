@@ -49,7 +49,9 @@ The details of the scheme are present in section 3 of [this paper](https://iopsc
 The `Implicit` package defines a bunch of constants that are relevant to the implicit solve. These are,
 
 * `min_nonlinear_iter` (default: 1) - The minimum number of iterations that must be performed by the solver.
-* `max_nonlinear_iter` (default: 3) - The maximum number of iterations that must be performed by the solver. 
+* `max_nonlinear_iter` (default: 3) - The maximum number of iterations that must be performed by the solver.
+* `rootfind_tol` (default: 1.e-12)  - The tolerance that must be met during the solve to consider it a success.
+* `jacobian_delta` (default: 4.e-8) - The small change considered for each primitive - $\Delta P$ - to compute the Jacobian.
 
 # EMHD
 
