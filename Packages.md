@@ -79,7 +79,8 @@ The syntax for the rest of the task is much like KHARMA's `GetFlux`. We first es
 3. Solve the system of equations (refer [this](https://github.com/AFD-Illinois/kharma/wiki/Packages#overview-of-the-solve)) for the update $\boldsymbol{\delta P}$.
 4. Perform linesearch to estimate the right step length.
 5. Update the primitives, calculate the residual and its L2 norm.
-
+`
+Additionally, the package has two device side functions `calc_residual` and `calc_jacobian` that are defined in the package's header file and as the name implies compute the residual and jacobian respectively.
 
 # EMHD
 
