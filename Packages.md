@@ -18,7 +18,7 @@ Metadata m_real = Metadata({Metadata::Real, Metadata::Cell, Metadata::Derived, M
 pkg->AddField("solve_norm", m_real);
 ```
 
-Here we have defined an object of Parthenon's `Metadata` class called `m_real` by called `Metadata`'s constructor. We've provided a `MetadataFlag` vector that specifies four flags, `Metadata::Real` tells it that the field defined by this metadata will consist of Reals, `Metadata::Cell` clarifies that array of Reals will reside at the cell centers, `Metadata::Derived` explains that the data in this array can be computed on-the-fly from a more fundamental state of variables, and finally `Metadata::OneCopy` tells Parthenon that any field defined with this metadata will be shared between stages (recall that we have a multistage driver). The Parthenon docs have a [page](https://github.com/parthenon-hpc-lab/parthenon/blob/develop/docs/interface/Metadata.md) that lists all the metadata flags available. The second line in the code excerpt above defines a field `solve_norm` in the implicit package with `m_real` as its metadata.
+Here we have defined an object of Parthenon's `Metadata` class called `m_real` by calling `Metadata`'s constructor. We've provided a `MetadataFlag` vector that specifies four flags, `Metadata::Real` tells it that the field defined by this metadata will consist of Reals, `Metadata::Cell` clarifies that array of Reals will reside at the cell centers, `Metadata::Derived` explains that the data in this array can be computed on-the-fly from a more fundamental state of variables, and finally `Metadata::OneCopy` tells Parthenon that any field defined with this metadata will be shared between stages (recall that we have a multistage driver). The Parthenon docs have a [page](https://github.com/parthenon-hpc-lab/parthenon/blob/develop/docs/interface/Metadata.md) that lists all the metadata flags available. The second line in the code excerpt above defines a field `solve_norm` in the implicit package with `m_real` as its metadata.
 
 We now go through the packages in KHARMA.
 
@@ -120,7 +120,7 @@ $$ T^{\mu\nu} \equiv (\rho + u + p + b^2)u^{\mu}u^{\nu} + (p + \frac{b^2}{2})g^{
 
 The magnetic field variables are updated explicitly prior to the implicit solver. Therefore, a full non-ideal run contains 7 variables to be updated implicitly and it utilizes the newly updated B-field.
 
-We now elucidate how the various source terms are computed ie., explicitly or implicitly. The source terms for the internal energy and velocity field are evaluated explicitly in `Flux::AddSource` prior to the solve. Since the evolution equations for the rest-mass density and magnetic fields contain no source terms we are done calculating all the source terms for the ideal MHD sector. For the two remaining  equations corresponding to the non-ideal equations we selectively evaluate some explicitly and some implicitly. Let's the source terms for $\tilde{q}$ as an example (the same will apply for $\Delta\tilde{P}$),
+We now elucidate how the various source terms are computed ie., explicitly or implicitly. The source terms for the internal energy and velocity field are evaluated explicitly in `Flux::AddSource` prior to the solve. Since the evolution equations for the rest-mass density and magnetic fields contain no source terms we are done calculating all the source terms for the ideal MHD sector. For the two remaining  equations corresponding to the non-ideal equations we selectively evaluate some explicitly and some implicitly. Let's see the source terms for $\tilde{q}$ as an example (the same will apply for $\Delta\tilde{P}$),
 
 $$ S = -\frac{\tilde{q} - \tilde{q}_{0}}{\tau_R} + \frac{\tilde{q}}{2}\nabla_{\mu}u^{\mu}.$$
 
@@ -144,7 +144,18 @@ where $\phi$ and $\psi$ are constant of the order of unity. They must be chosen 
 * `viscosity_alpha` (default: `1.`) - The closure parameter for kinematic viscosity.
 * `tau` (default: `1.`) - Relaxation timescale. Must be provided for test problems. It is computed for the torus problems based on instability conditions.
 * `closure_type` (default: `torus`) - The closure scheme to be used. This is a misnomer of sorts since ultimately we use the scheme mentioned above but a few additional operations may need to be performed either to compute $\tau_{R}$ or if $\kappa$ or $\eta$ are provided instead (for eg. in the conducting atmosphere and viscous Bondi problem).
-* 
+* `kappa` (default: `1.`) - Thermal conductivity.
+* `eta` (default: `1.`) - Dynamic viscosity.
+* `higher_order_terms` (default: `false`) - Should second order terms be considered?
+* `feedback` (default: `true`) - Should the EMHD sector feedback on to the ideal MHD variables? We generally want this enabled to get the physics right but there may be cases where one might want to disable it (for eg., the viscous Bondi problem or for debugging purposes).
+
+With the introduction of two new variables, the `EMHD` package has four new scalar fields,
+
+* `prims.q` - $\tilde{q}$
+* `prims.dP` - $\Delta\tilde{P}$
+* `cons.q` - $\tilde{q}u^{t}$
+* `cons.dP` - $\Delta\tilde{P}u^{t}$
+
 
 
 
