@@ -153,9 +153,10 @@ With the introduction of two new variables, the `EMHD` package has four new scal
 
 * `prims.q` - $\tilde{q}$
 * `prims.dP` - $\Delta\tilde{P}$
-* `cons.q` - $\tilde{q}u^{t}$
-* `cons.dP` - $\Delta\tilde{P}u^{t}$
+* `cons.q` - $\sqrt{-g}\tilde{q}u^{t}$
+* `cons.dP` - $\sqrt{-g}\Delta\tilde{P}u^{t}$
 
+## Package tasks and functions
 
 
 
