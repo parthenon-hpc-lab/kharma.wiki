@@ -132,10 +132,19 @@ The terms are in blue are treated implicitly and the rest are computed explicitl
 
 ## Package variables and constants
 
-Many of the constants in the `EMHD` package have to do with the closure 
+Many of the constants in the `EMHD` package have to do with the closure scheme used to compute the transfer coefficients. We express this as,
 
-* `min_nonlinear_iter` (default: `1`) - The minimum number of iterations that must be performed by the solver.
-* `max_nonlinear_iter` (default: `3`) - The maximum number of iterations that must be performed by the solver.
+$$ \chi = \phi c_{s}^2 \tau_{R}, $$
+
+$$ \nu = \psi c_{s}^2 \tau_{R}, $$
+
+where $\phi$ and $\psi$ are constant of the order of unity. They must be chosen carefully to ensure stability and causality. In the code we refer to them as `conduction_alpha` and `viscosity_alpha` respectively.
+
+* `conduction_alpha` (default: `1.`) - The closure parameter for thermal diffusivity.
+* `viscosity_alpha` (default: `1.`) - The closure parameter for kinematic viscosity.
+* `tau` (default: `1.`) - Relaxation timescale. Must be provided for test problems. It is computed for the torus problems based on instability conditions.
+* `closure_type` (default: `torus`) - The closure scheme to be used. This is a misnomer of sorts since ultimately we use the scheme mentioned above but a few additional operations may need to be performed either to compute $\tau_{R}$ or if $\kappa$ or $\eta$ are provided instead (for eg. in the conducting atmosphere and viscous Bondi problem).
+* 
 
 
 
