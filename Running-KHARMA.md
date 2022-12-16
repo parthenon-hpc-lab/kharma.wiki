@@ -1,4 +1,4 @@
-To run a particular problem with KHARMA, you can usually simply invoke `kharma.host` for CPU compiles, and `kharma.cuda` for Nvidia GPUs:
+To run a particular problem with KHARMA, you can usually simply invoke `kharma.host` for CPU compiles, and `kharma.cuda` for Nvidia GPUs.  The problem initialization and parameters are specified in a `.par` file:
 ```bash
 $ ./kharma.host -i pars/orszag_tang.par
 ```
@@ -6,11 +6,17 @@ KHARMA benefits from certain runtime environment variables controlling CPU pinni
 
 Note that some MPI libraries may require that `kharma.{host,cuda}` be run with `mpirun -n 1 ./kharma.host` even when invoking a single process.  NVHPC in particular simply hangs if invoked without an external MPI environment.
 
-KHARMA takes no compile-time options, so all the parameters for a simulation are provided by a single input "deck."  Sample input files corresponding to standard tests and astrophysical systems are included in `pars/`. Note that the convention is to end a parameter filename with `.par`.
+KHARMA takes no (physically relevant) compile-time options, so all the parameters for a simulation are provided by a single input "deck" in the `.par` file.  Sample input files corresponding to standard tests and astrophysical systems are included in `pars/`.  The same KHARMA binary can run any `.par` file.
 
 KHARMA will attempt to guess many parameters if they are not specified, e.g. boundary conditions and coordinate sizes for simulations in spherical polar coordinates, or interior boundary locations for black hole simulations based on keeping 5 zones inside the event horizon.  Most of the core inferences are done in the function `FixParameters` in `kharma.cpp`, and most default values are specified in the `Initialize` functions of their respective packages, e.g. in `grmhd/grmhd.cpp`.
 
-Any parameter can be overridden from the command line, useful for scaling and automation.  Simply pass the full parameter path and value, e.g., "GRMHD/my_par=new_val" or "parthenon/output0/dt=
+Any parameter can be overridden from the command line, which is useful for automated runs like scaling tests.  Simply pass the full parameter path and value, e.g., `parthenon/output0/dt=1` to change the parameter `dt` in block `<parthenon/output0>` to `1.0`.  These overrides must be passed after the initial parameter file argument.  For example, to turn on verbose console output:
+```bash
+$ ./kharma.host -i pars/orszag_tang.par debug/verbose=1
+```
+As you can see, parameters should *not* be preceded with the usual flag characters, like `--`.
+
+Parthenon will warn (but not crash) if a new parameter is specified from the command line which is not present in the parameter file.  Parameters which are unused or unknown to Parthenon or KHARMA will be silently ignored.
 
 ## Outputs
 
