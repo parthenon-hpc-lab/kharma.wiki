@@ -100,9 +100,9 @@ KHARMA (or, especially Kokkos and Parthenon) push C++ to its limits, out where s
 
 * If you attempt to compile KHARMA with a version of CUDA before 11.2, `nvcc` will crash during compilation with the error: `Error: Internal Compiler Error (codegen): "there was an error in verifying the lgenfe output!"` (see the relevant Kokkos [bug](https://github.com/kokkos/kokkos/issues/3496)).  This is a bug in `nvcc`'s support of `constexpr` in C++17, fixed in 11.2.  This *appears* to be independent of which host compiler is used, but be aware that on some systems (e.g., Summit) the compiler choice affects which CUDA version is loaded.
 * In general, older compilers or software stacks will present a much more difficult path to compiling than newer code.  This is particularly true of CentOS 7 and derivatives due to extremely old default versions of `gcc` and particularly `libstdc++`.  If possible on such machines, load a newer `gcc` as a module, which might bring with it a more recent standard library as well (other compilers, such as `icc` or `clang` rely on the *system* version of `libstdc++`, and thus even new versions of these may have trouble compiling KHARMA on old operating systems).  If compiling even with `gcc` proves impossible, you may have to resort to using a container to provide the correct dependencies.
-* GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function, fixed in 7.3.1 and 8+.  It is for unfathomable reasons very widely deployed as the default compiler on various machines, but if any other stack is available it should be preferred.
-* NVHPC toolkit versions 21.1 through 21.7 with the nvc/nvc++ compiler do not compile Parthenon well.  nvc++ works again in v. 21.9+, which are now more commonly deployed, or at least available.  Generally, the newest version of NVHPC is best.
-* Intel oneAPI versions prior to the most recent are not supported, YMMV.  SYCL is a moving target: it is still experimental in Kokkos, which tends to support only the most recent release, and at best we nominally do the same.
+* GCC version 7.3.0 exactly has a bug making it incapable of compiling a particular Parthenon function, fixed in 7.3.1 and 8+.  It is for unfathomable reasons very widely deployed as the default compiler on various machines, but if any other stack is available it should be preferred.  Alternatively, the function contents can be commented out, as it isn't necessary in order to compile KHARMA.
+* NVHPC toolkit versions prior to 23.1 can have one of two issues: 21.3 to 21.7 have trouble compiling Parthenon's C++14 constructs, and 21.9 through 22.11 try to import a header, `pmmintrinsics.h`, which they cannot compile.  The latter is likely fixable, but if version 23.1 or later is available it is much easier to get working.
+* Generally only the very most recent release of Intel oneAPI is "supported," which is to say, has any chance of compiling KHARMA.  SYCL is still a moving target.
 
 ### Variant won't compile under IBM XLC
 Error looks like
@@ -121,7 +121,7 @@ This is because of a bug detailed [here](https://github.com/mpark/variant/issues
 ```
 
 ### Variant won't compile under SYCL
-This is due to throwing an error, which SYCL disallows in device code.  Removing the throw statement restores the compile, diff soon^TM.
+This is due to throwing an error, which SYCL disallows in device code.  Removing the throw statement restores the compile, just apply the patch in `external/patches`.
 
 ### "Can't fork" errors
 KHARMA uses a lot of resources per process, and by default uses a lot of processes to compile (`NPROC` in `make.sh` or machine files, which defaults to the total number of threads present on the system).  This is generally fine for workstations and single nodes, however on popular login nodes or community machines you might see the following (e.g. on Frontera):
