@@ -92,7 +92,7 @@ The EMHD package includes anisotropic heat conduction and momentum transport. Th
 
 The evolution equations for the extended magnetohydrodynamics model are,
 
-$$ \nabla_{\mu}(nu^{\mu}) = 0,$$
+$ \nabla_{\mu}(nu^{\mu}) = 0,$
 
 $$ \nabla_{\mu}T^{\mu}_{\nu} = 0,$$
 
