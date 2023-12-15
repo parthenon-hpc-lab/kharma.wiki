@@ -2,19 +2,19 @@ To run a particular problem with KHARMA, you can usually simply invoke `kharma.h
 ```bash
 $ ./kharma.host -i pars/orszag_tang.par
 ```
-KHARMA benefits from certain runtime environment variables controlling CPU pinning and occupancy, which I've attempted to include in the short wrapper `run.sh`.  The interpretation of these variables can differ between compilers and machines, YMMV.
+KHARMA benefits from certain runtime environment variables controlling CPU pinning and occupancy, which can be handled by the wrapper `run.sh`.  The script is not intended to be terribly robust, but rather to serve as a guide to running KHARMA on different machines in an efficient way.
 
 Note that some MPI libraries may require that `kharma.{host,cuda}` be run with `mpirun -n 1 ./kharma.host` even when invoking a single process.  NVHPC in particular simply hangs if invoked without an external MPI environment.
 
-KHARMA takes no (physically relevant) compile-time options, so all the parameters for a simulation are provided by a single input "deck" in the `.par` file.  Sample input files corresponding to standard tests and astrophysical systems are included in `pars/`.  The same KHARMA binary can run any `.par` file.
+All the parameters specifying a simulation are provided by a single input "deck" in the `.par` file.  Sample input files corresponding to standard tests and astrophysical systems are included in `pars/`.  The same KHARMA binary can run any `.par` file, regardless of spacetime geometry, problem initialization, etc.
 
-KHARMA will attempt to guess many parameters if they are not specified, e.g. boundary conditions and coordinate sizes for simulations in spherical polar coordinates, or interior boundary locations for black hole simulations based on keeping 5 zones inside the event horizon.  Most of the core inferences are done in the function `FixParameters` in `kharma.cpp`, and most default values are specified in the `Initialize` functions of their respective packages, e.g. in `grmhd/grmhd.cpp`.
+KHARMA will attempt to guess many parameters if they are not specified, e.g. boundary conditions and coordinate sizes for simulations in spherical polar coordinates, or interior boundary locations for black hole simulations based on keeping 5 zones inside the event horizon.  Most of the core inferences are done in the function `FixParameters` in `kharma.cpp`, and most of the default values are specified in the `Initialize` functions of their respective packages, e.g. in `grmhd/grmhd.cpp`.
 
-Any parameter can be overridden from the command line, which is useful for automated runs like scaling tests.  Simply pass the full parameter path and value, e.g., `parthenon/output0/dt=1` to change the parameter `dt` in block `<parthenon/output0>` to `1.0`.  These overrides must be passed after the initial parameter file argument.  For example, to turn on verbose console output:
+Any parameter can be overridden from the command line, useful for scripting scaling tests, regression tests, etc.  Simply pass the full parameter path and value, e.g., `parthenon/output0/dt=1` to change the parameter `dt` in block `<parthenon/output0>` to `1.0`.  These overrides must be passed after the initial parameter file argument.  For example, to turn on verbose console output:
 ```bash
 $ ./kharma.host -i pars/orszag_tang.par debug/verbose=1
 ```
-As you can see, parameters should *not* be preceded with the usual flag characters, like `--`.
+Parameters should *not* be preceded with the usual dashes or other flag characters.
 
 Parthenon will warn (but not crash) if a new parameter is specified from the command line which is not present in the parameter file.  Parameters which are unused or unknown to Parthenon or KHARMA will be silently ignored.
 
