@@ -1,8 +1,8 @@
 # Introduction: Package Components
 
-Packages are Parthenon's way of introducing modularity in the code in the way of physics and features. Each package has its own C++ namespace for functions, as well as grid variables ("fields"), and a space for parameters/options/globals (a `parthenon::Params` object).
+Packages are Parthenon's way of introducing modularity in the code, separating different physics and features so that they don't interfere with one another or render the code unreadable. Each package has its own C++ namespace for functions, as well as grid variables ("fields"), and a space for parameters/options/globals (a `parthenon::Params` object).  Packages operate by defining functions, which they then assign as "callbacks," to be invoked at particular points during each step (or at various other times, e.g. before each output file is produced).
 
-### Namespace and `Initialize()`
+### `Initialize()`
 
 Every package should have an `Initialize` function in its namespace, which exists to declare the parameters, fields, and callbacks which a package will use.  The function should return a `KHARMAPackage` object, which is added to a master list of packages accessible from throughout the code.
 
@@ -32,6 +32,12 @@ pkg->AddField("solve_norm", m_real);
 Here we have defined an object of Parthenon's `Metadata` class called `m_real` by calling `Metadata`'s constructor. We've provided a `MetadataFlag` vector that specifies four flags, `Metadata::Real` tells it that the field defined by this metadata will consist of Reals, `Metadata::Cell` clarifies that array of Reals will reside at the cell centers, `Metadata::Derived` explains that the data in this array can be computed on-the-fly from a more fundamental state of variables, and finally `Metadata::OneCopy` tells Parthenon that any field defined with this metadata will be shared between stages (recall that we have a multistage driver). The Parthenon docs have a [page](https://github.com/parthenon-hpc-lab/parthenon/blob/develop/docs/interface/Metadata.md) that lists all the metadata flags available. The second line in the code excerpt above defines a field `solve_norm` in the implicit package with `m_real` as its metadata.
 
 User flags may be added with `Metadata::AddUserFlag("FlagName")` and retrieved with `Metadata::GetUserFlag("FlagName")`.  Flags are useful for categorizing variables, to pack only those needed for each kernel.
+
+### Callbacks
+
+Each package can additionally register functions to be called at certain points during each step, e.g. to add a source term, update fluxes before they are applied, etc, etc.  These callbacks are intended to be the primary way most packages operate, rather than adding code to the different Driver functions explicitly.
+
+The full list of available functions with descriptions is available in `kharma/packages.hpp`, and the specific calls can be checked in `kharma/driver/kharma_step.cpp` and `kharma/driver/imex_step.cpp`. (TODO include it here as well).
 
 # KHARMA Packages
 
@@ -95,13 +101,13 @@ The syntax for the rest of the task is much like KHARMA's `GetFlux`. We first es
 
 Additionally, the package has two device side functions `calc_residual` and `calc_jacobian` that are defined in the package's header file and as the name implies compute the residual and jacobian respectively.
 
-# EMHD
+## EMHD
 
 DISCLAIMER: This package is in a developmental phase.
 
 The EMHD package includes anisotropic heat conduction and momentum transport. The theory is detailed in [this work](https://doi.org/10.1088/0004-637X/810/2/162) and in the theory subsection we present just the governing equations with variable definitions for brevity.
 
-## Theory
+### Theory
 
 The evolution equations for the extended magnetohydrodynamics model are,
 
@@ -169,12 +175,8 @@ With the introduction of two new variables, the `EMHD` package has four new scal
 * `cons.q` - $\sqrt{-g}\tilde{q}u^{t}$
 * `cons.dP` - $\sqrt{-g}\Delta\tilde{P}u^{t}$
 
-## Package tasks and functions
+### Package tasks and functions
 
 The `EMHD::AddSource` task is called by the ImEx driver prior to an implicit update, it computes all the explicit source terms associated with the evolution equations of the non-ideal variables. These source terms contain temperature and velocity gradients (cf. the decomposition of source terms as implicit/explicit above). This means we need to reconstruct these variables at the zone faces to obtain a second order slope value to zone centers. To facilitate this, the EMHD package has a bunch of auxiliary functions present in `emhd_utils.hpp`.
 
 KHARMA does not cache scalar fields such as $\chi$, $\nu$, $\tau_{R}$, $q$ and $\Delta P$ unlike [iharm3d](https://github.com/AFD-Illinois/iharm3d/tree/dlc/grim_timestepper), and instead computes these on the fly. The `set_parameters` function in the header file computes the transport coefficients based on the closure scheme, while the `convert_prims_to_q_dP` function calculates $q$ and $\Delta P$ from $\tilde{q}$ and $\Delta\tilde{P}$ respectively. Note that these differ when higher order terms are enabled. Finally, the EMHD package has it's own version of `calc_tensor` that is called when source terms or fluxes need to be estimated.
-
-
-
-  
