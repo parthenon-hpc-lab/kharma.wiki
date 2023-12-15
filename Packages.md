@@ -1,17 +1,28 @@
-# Introduction
+# Introduction: Package Components
 
-A brief intro to packages in KHARMA is provided [here](https://github.com/AFD-Illinois/kharma/wiki/Parthenon#packages); if you're interested in the details, we expound on KHARMA's packages here.
+Packages are Parthenon's way of introducing modularity in the code in the way of physics and features. Each package has its own C++ namespace for functions, as well as grid variables ("fields"), and a space for parameters/options/globals (a `parthenon::Params` object).
 
-Packages are Parthenon's way of introducing modularity in the code in the way of physics and features. Each package has its own namespace within which we define its local variables, global constants (via the `params` object, an instance of `parthenon::Params`), its functions, and its tasks. 
+### Namespace and `Initialize()`
 
-Unless marked `private`, packages can access variables declared in other packages. The ability to share variables eliminates the need to save multiple copies of the same variable. Probably the best example of this is the fluid adiabatic index `gamma`, a constant declared in the `GRMHD` package, which can be pulled like,
-```bash
+Every package should have an `Initialize` function in its namespace, which exists to declare the parameters, fields, and callbacks which a package will use.  The function should return a `KHARMAPackage` object, which is added to a master list of packages accessible from throughout the code.
+
+The `KHARMA::ProcessPackages` function is responsible for loading packages by calling each `Initialize`. Remember to add your package to this function in order to load it!
+
+`ProcessPackages` uses a task list in order to load packages in the correct order.  The basic packages which are always loaded are `Globals`, `Driver`, `GRMHD`, `Inverter`, `Flux`, `Reductions`, and `Boundaries`.  A package for magnetic field is loaded if the problem includes magnetic fields, and the `Implicit` package is loaded if any variables are marked with the `"Implicit"` flag -- usually for Extended MHD problems (see [ImEx driver](https://github.com/AFD-Illinois/kharma/wiki/Drivers#imexdriver)).  Additional packages are loaded as needed, usually because either they are explicitly enabled in the parameters (e.g., `Wind`), or they are necessary to calculate some variable (e.g., `Current`, `CoordinateOutput`).
+
+### Params
+
+The `Params` class acts quite a bit like a Dictionary in Python, and one is allocated for each package.  Members of any type can be added with `pkg->Add("name", object)` -- this includes not only the usual `int`, `Real`, etc. but also structs, objects, or even Kokkos `View`s containing any array-type information which should not be block-attached (though this last use is discouraged in KHARMA if it can be avoided).
+
+Unless marked `private`, variables can be accessed by nearly and function in KHARMA via the Mesh or MeshBlock pointer, usually called `pmb`. This is a feature, not a bug -- it allows any function to access parameters from a categorized global repository, and acts as an alternative to dangerous global variables or cumbersome extra function parameters. For example, one should access the fluid adiabatic index `gamma` via the `GRMHD` package:
+```cpp
 auto gam = pmb->packages.Get("GRMHD")->Param<Real>("gamma");
 ```
+and this is done all across the code.
 
-and is done so all across the code. Every package has an `Initialize` method declared in its namespace where its variables and constants are registered. The `ProcessPackages` function defined in the `KHARMA` namespace loads the required packages during startup. As explained in the section on the [ImEx driver](https://github.com/AFD-Illinois/kharma/wiki/Drivers#imexdriver), the `Implicit` package is loaded by default if the driver is ImEx. Additionally, KHARMA initializes the `GRMHD`, `Globals` and `floors` package by default. The remainder of the packages are initialized only if specified during runtime. If you've written a new package, you must add its Initialize method to the `packages` object here.
+### Fields and Flags
 
-In additional to global constants that are available through the `params` object, packages can also include variables that are defined over the entire mesh (also called _fields_). These could be scalar, vectors or even tensor objects. The variables contain two kinds of information - metadata and data. The metadata contains all the information about the variable, for eg. its name, size, datatype and any other additional info about the variable that facilitates accessing and manipulating the data. The metadata is specified through a vector of metadata flags. For example have a look at the following definition of a field in the `Implicit` package.
+In additional to global constants that are available through the `params` object, packages can also include variables that are defined over the entire mesh (also called _fields_). These can be scalar, vectors or even tensor objects, attached to each cell center, face, or edge of each zone, or free of the grid structure entirely. Each variable carries metadata flags, which contains all the information about how a variable should be allocated and handled (size, datatype, whether the variable should be synchronized at MPI communications, and so on).
 
 ```cpp
 Metadata m_real = Metadata({Metadata::Real, Metadata::Cell, Metadata::Derived, Metadata::OneCopy});
@@ -20,23 +31,25 @@ pkg->AddField("solve_norm", m_real);
 
 Here we have defined an object of Parthenon's `Metadata` class called `m_real` by calling `Metadata`'s constructor. We've provided a `MetadataFlag` vector that specifies four flags, `Metadata::Real` tells it that the field defined by this metadata will consist of Reals, `Metadata::Cell` clarifies that array of Reals will reside at the cell centers, `Metadata::Derived` explains that the data in this array can be computed on-the-fly from a more fundamental state of variables, and finally `Metadata::OneCopy` tells Parthenon that any field defined with this metadata will be shared between stages (recall that we have a multistage driver). The Parthenon docs have a [page](https://github.com/parthenon-hpc-lab/parthenon/blob/develop/docs/interface/Metadata.md) that lists all the metadata flags available. The second line in the code excerpt above defines a field `solve_norm` in the implicit package with `m_real` as its metadata.
 
-We now go through the packages in KHARMA.
+User flags may be added with `Metadata::AddUserFlag("FlagName")` and retrieved with `Metadata::GetUserFlag("FlagName")`.  Flags are useful for categorizing variables, to pack only those needed for each kernel.
 
-# Globals
+# KHARMA Packages
 
-# GRMHD
+## Globals
 
-# B field
+## GRMHD
 
-# Floors
+## B field
 
-# Current
+## Floors
 
-# Electrons
+## Current
 
-# Implicit
+## Electrons
 
-## Overview of the solve
+## Implicit
+
+### Overview of the solve
 
 The implicit solver is essentially a multidimensional Newton-Raphson scheme. In its current form it finds the root for the _residual_ of the system of balance laws, $\partial_t\boldsymbol{U}(\boldsymbol{P}) + \boldsymbol{\nabla}\boldsymbol{F}(\boldsymbol{P}) = \boldsymbol{S}(\boldsymbol{P})$ where $\boldsymbol{U}$ is the vector of conserved variables that are analytic functions of $\boldsymbol{P}$ - the vector of primitives, $\boldsymbol{F}$ are the corresponding fluxes and $\boldsymbol{S}$ are the source terms. To get a more detailed introduction to hyperbolic PDEs and balance laws, have a look at [this page](https://github.com/vedantdhruv96/iharm2d_v4/wiki/Formulations-of-hyperbolic-PDEs-and-Godunov's-scheme). The residual is then defined as $\boldsymbol{R}(\boldsymbol{P})\equiv\partial_t\boldsymbol{U}(\boldsymbol{P}) + \boldsymbol{\nabla}\boldsymbol{F}(\boldsymbol{P}) - \boldsymbol{S}(\boldsymbol{P})$. This is the cost/loss function that we'd like to minimize over the vector space of the implicitly evolved variables. This solver was necessitated by the introduction of extended MHD (EMHD) in KHARMA which contains implicit source terms.
 
@@ -46,7 +59,7 @@ NOTE: This is a local solve ie., it minimizes the residual and computes the upda
 
 The details of the scheme are present in section 3 of [this paper](https://iopscience.iop.org/article/10.3847/1538-4357/aa5f55).
 
-## Package variables and constants
+### Package variables and constants
 
 The `Implicit` package defines a bunch of constants that are relevant to the implicit solve. These are,
 
@@ -68,7 +81,7 @@ Additionally, the `Implicit` package defines to two scalar fields,
 * `solve_norm` - The L2 norm of the residual.
 * `solve_fail` - It is possible that the solver may not converge to a physically viable solution in zones where the loss landscape is difficult to navigate. In these scenarios, we manually backtrack by setting the step length to 0.1, recording the failure by setting `solve_fail` to `1`, and performing the linesearch. In the event the manual backtrack is not sufficient, we set `solve_fail` to `2` and exit the solver (for that particular zone). Later, we consider the average of the primitives of the neighboring zones that did converge.
 
-## Package tasks and functions
+### Package tasks and functions
 
 The package contains a single task `Step` that performs the solve over the implicit variables. This task is called by the `ImexDriver` after the explicit variables are updated. Since we are only concerned with evolving the implicit variables, we need to reorder the variables in relevant fluid states. We achieve this with the package's `get_ordered_names` function. It does this by leveraging metadata flags. The function creates a vector of `MetadataFlag` by picking variables marked with the `ImplicitFlag` first and then those marked with `ExplicitFlag`. We then pack the variables in this order in all fluid states via Parthenon's `PackVariables` function, and finally generate a `VarMap` to refer to the right variable index. VarMaps are explained in detail [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions#varmap).
 
