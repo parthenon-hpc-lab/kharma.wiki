@@ -13,7 +13,7 @@ or
 Most functions take `MeshData` as this is faster -- the exceptions are the problem initialization functions, which are run separately over each block.
 
 ## Macros and Types
-KHARMA has several macros and universal types used throughout the code.  These are defined in the universal header files `decs.hpp` and `types.hpp`.  A few mirror definitions in `iharm3D`, some of which were themselves inherited from previous implementations.  Both universal headers are short and worth reading in entirety.
+KHARMA has several macros and universal types used throughout the code.  These are defined in the universal header files `decs.hpp` and `types.hpp`.  A few of these mirror definitions in `iharm3D`, some of which were themselves inherited from previous implementations.  Both universal headers are short and worth reading in entirety.
 
 ### `VarMap`
 One struct in particular deserves attention here. To avoid the overhead of dealing with strings on the device side, KHARMA defines a struct with all possible variables as int8 members.  It then defines a constructor which takes the Parthenon `PackIndexMap`, finding each variable by name and assigning it to its struct member.
