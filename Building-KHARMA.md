@@ -137,7 +137,7 @@ And of course, machine files can export variables read by CMake, the OS, or the 
 * Anything your computing center tells you to add to your batch scripts, e.g. to work around Cray's bad MPI implementation or whatever
 
 ### Private Machine Files
-If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write a file for a private machine once, and any copy of KHARMA on that machine will use your custom file without you having to constantly remember to copy it into `machines/`.  Private machine files also don't require a hostname check.  Example from an M1 Mac:
+If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write a file for a private machine once, and any copy of KHARMA on that machine will use your custom file without you having to constantly remember to copy it into `machines/`.  Private machine files also don't require a hostname check.  Example from an M1 Mac with `homebrew`:
 
 ```bash
 # Kokkos doesn't auto-detect this for some reason
@@ -152,6 +152,9 @@ CXXFLAGS="-Wl,-ld_classic"
 ```
 
 ## Optimization
+Various tricks for trying to make KHARMA go faster (or in some cases, fast at all).
+
+### Architecture specification
 The build script `make.sh` defaults to compiling for the architecture of the host CPU (and GPU, if enabled).  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
 
 ```bash
@@ -161,28 +164,42 @@ HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.sh clean cuda
 Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particular architecture & set of compile flags, e.g. "SKX" for Skylake-X, "HSW" for Haswell, or "AMDAVX" for Ryzen/EPYC processors, and VOLTA70, TURING75, or AMPERE80 for Nvidia GPUs.  A list of a few common architecture strings is provided in `make.sh`, and a full (usually) up-to-date [list](https://kokkos.github.io/kokkos-core-wiki/keywords.html) is kept in the Kokkos documentation.  (Note `make.sh` needs only the portion of the flag *after* `Kokkos_ARCH_`).
 
 ### CUDA-aware MPI
-If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you use is CUDA-aware -- this allows direct communication from GPUs to the network without involving CPU and RAM, which is much faster.  There are notes for particular systems on the [machines](https://github.com/AFD-Illinois/kharma/wiki/Machines) page.
+If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you use is CUDA-aware -- this allows direct communication from GPUs to the network without involving CPU and RAM, which is much faster.  The software for achieving this is system-specific and very low-level: there are notes for a few systems on the [machines](https://github.com/AFD-Illinois/kharma/wiki/Machines) page, but generally the most reliable option is to contact your system administrators or documentation for help.
 
-## Container
-In the past, there has been a KHARMA [container](https://gitlab.com/AFD-Illinois/kharma/container_registry), which avoids compiling the code at all.  It is not often updated now, so YMMV working closely with the code when following this method.
 
-To pull & use the container:
-```bash
-$ singularity pull docker://registry.gitlab.com/afd-illinois/kharma:dev
-$ wget https://raw.githubusercontent.com/AFD-Illinois/kharma/stable/pars/orszag_tang.par
-$ singularity run kharma_dev.sif /app/run.sh -i orszag_tang.par
-```
-The container/registry itself is OCI compliant, so it'll work with `docker`, `podman`, etc too (just remember to give the container access to the parameter file!).  The version of KHARMA in `/app` inside the container is difficult to modify and recompile -- however, the container can also be used to compile and run a version cloned from the git repository:
-```bash
-$ git clone https://github.com/AFD-Illinois/kharma.git
-$ cd kharma
-$ git submodule update --init --recursive
-$ singularity shell /path/to/kharma_dev.sif
-Singularity> PREFIX_PATH=/usr/lib64/mpich EXTRA_FLAGS="-DPARTHENON_DISABLE_HDF5_COMPRESSION=ON" ./make.sh clean
-Singularity> ./run.sh -i pars/orszag_tang.par
-```
+### Process binding: GPUs
+Generally, when running with GPUs enabled, KHARMA does almost no work in parallel across CPU cores.  Thus each host process should only require 1-2 CPU cores to perform optimally.  However, bad process binding might allocate cores which are not nearby to the accompanying GPUs, or worse, allocate all cores to all MPI ranks, causing contention among all ranks for core 0 while all others sit idle.
+
+To avoid the second catastrophe, which can hamper performance by 10x, you can simply *refrain from setting* `OMP_PROC_BIND` and `OMP_PLACES` (even though Kokkos tells you to do so when starting up KHARMA).
+
+If using `srun` on a modern machine, the options `--gpus-per-task=1 --gpu-bind=closest` may be available to you -- if so, they are the most reliable way to obtain KHARMA's preferred process binding.  Any number of CPUs can be requested with `-c`, and slurm will ensure that each process receives the cores closest to its assigned GPU.
+
+If those options are not available, It is sometimes preferable to use `mpirun` command even where `srun` is available.  If using `mpirun`, there is an option `--map-by` which controls process mapping across nodes, though not strictly the GPU or core mapping.  Various machine files use `--map-by`, for example the Delta script defaults to `--map-by ppr:4:node:pe=16`, which allocates 4 MPI ranks per node (1 per GPU), each with 16 CPU cores, so as to map the closest CPU cores to each GPU.
+
+If MPI mapping is insufficient, one can control the visible CPU cores and GPU devices completely manually using wrapper scripts.  Hopefully if this is necessary your machine's documentation will have an example, or at least a diagram of which CPU cores to pair with which GPU IDs.  The scripts related to "Polaris" and "Chicoma," in `bin/` and `scripts/batch/` will provide two examples if you want to attempt this.
+
+### Process binding: CPUs
+Technically, KHARMA runs most efficiently when each MPI process uses a single CPU core, and no OpenMP parallelism is used.  However, since each core must then have a separate simulation block, the resulting mesh will contain hundreds or thousands of meshblocks, which are inefficient to read and process and generally a pain to deal with if one is used to single-block simulations.
+
+Thus for convenience, KHARMA supports OpenMP hybrid parallelism.  Generally, one block per NUMA domain (i.e., 1/socket on multi-CPU machines, or sometimes 4/socket on AMD processors) provides the best performance by a small margin.  Optimal performance with OpenMP requires setting the `OMP_PROC_BIND` and `OMP_PLACES` variables, along with suitable MPI or slurm options to mask each MPI process away from the rest of the processor (Generally, `--map-by` or some variation, see above).  This varies a lot by machine and processor type, and is generally covered in a cluster's documentation (unlike the above GPU+MPI tricks, which seemingly remain arcane almost everywhere).
+
+### Batch scripts
+The existing batch system scripts for KHARMA are in `scripts/batch/` -- these often include 
 
 ## Troubleshooting
+### 
+Probably, whoever administers the cluster would be the best person to ask since the solutions are specific to both what MPI implementation is used (OpenMPI vs MPICH vs Cray), and potentially what “transport”/“fabric” is used (UCX vs OFI vs Slingshot proprietary stuff).  I’ve also seen it depend on compiler stacks and how slurm is configured (it can have knowledge of the GPUs or not).
+ 
+One thing to note if you’re talking with cluster admins is KHARMA uses device-side MPI buffers, aka Remote Direct Memory Access (RDMA), sometimes called CUDA-aware/GPU-aware MPI.  If the cluster doesn’t support this, it can be turned off by adding `-DPARTHENON_ENABLE_HOST_COMM_BUFFERS=ON` in the EXTRA_FLAGS variable in [make.sh](https://urldefense.com/v3/__http:/make.sh__;!!Bt8fGhp8LhKGRg!EjyUbKzCPU2OhONWiqooXC_YxcgZwNWit7y6ppyRfEzIoifQMdl3g9ENN2XfVs91XJQUy6HMU_6V87wbZFgv-TeN3myC1X6gfY3m$).  Usually, clusters can support RDMA within one node without too much effort (Nvidia’s NVHPC stack in particular usually does this well), but setting up RDMA across a network apparently requires a lot of special software depending on the network fabric being used.  If you’re sticking to one node, there might be an environment variable to enable the fast one-node transport with RDMA, which is usually named some variation on ‘shared memory’ or ‘shm’.
+ 
+Based on your script, a couple of things to try:
+It looks like you might be requesting 1 process w/64 CPU cores, rather than 8 processes to map 1 per GPU – KHARMA requires as many MPI ranks as GPUs, it can’t take advantage of multiple cards with one rank.  Sbatch allows specifying `-n` for a default number of processes for a job, and `srun` can also take `-n` overriding the default. My own `srun` invocations try to be as explicit as possible, e.g. for a static-refined run on Frontier: `srun -u --gpus-per-task=1 --gpu-bind=closest -N14 -n108 -c2`.  Not all slurm installations have the `gpu-bind` directive, but I think `gpus-per-task` is now common.  The number of CPU cores per rank shouldn’t matter too much, most of what KHARMA does on the CPU is in serial – you could split up all available cores, but I just give each MPI rank 2 cores as a default. I can’t see a performance difference, as long as the cores are bound to the right GPU.
+Another performance trick I’ve sometimes needed is to *remove* OMP_PLACES and OMP_PROC_BIND.  Some MPI/Slurm implementations let all ranks see the whole CPU, meaning that every rank will bind to the same core of the chip, which dramatically reduces performance due to contention for that one core.  When running on GPU, KHARMA doesn’t really use OpenMP on the CPU, anyway.  If you’re still having performance problems without those directives, the scripts `machines/[chicoma.sh](https://urldefense.com/v3/__http:/chicoma.sh__;!!Bt8fGhp8LhKGRg!EjyUbKzCPU2OhONWiqooXC_YxcgZwNWit7y6ppyRfEzIoifQMdl3g9ENN2XfVs91XJQUy6HMU_6V87wbZFgv-TeN3myC1bFiGgDH$)` and `bin/select_gpu_chicoma` have an example of dealing with a particularly dumb slurm installation which required us to bind everything manually.
+Speaking of dumb installations, depending on how your cluster has installed slurm, directly calling `mpirun` or `mpiexec`, rather than through `srun`, can be easier to tune.  Using `mpirun` you can directly map processes with a directive, e.g., `--map-by ppr:8:node:pe=2` for a similar layout to the `srun` command I listed above: `ppr` for “processes per resource,” then specifying 8 per node, then finally calling for 2 cpus per rank.  Slurm can do all the same things when configured fully & correctly, but it isn’t always.
+There are a ton more examples of running KHARMA on different machines in `scripts/batch`.  Some of those files are basically just wrappers around `[run.sh](https://urldefense.com/v3/__http:/run.sh__;!!Bt8fGhp8LhKGRg!EjyUbKzCPU2OhONWiqooXC_YxcgZwNWit7y6ppyRfEzIoifQMdl3g9ENN2XfVs91XJQUy6HMU_6V87wbZFgv-TeN3myC1QgmYhfd$)`, in which case any machine-specific stuff gets set in the machine’s script in `machines/`.  I’d say the closest analogues would be Darwin, Delta, and Chicoma -- maybe between them there’s something that helps you.
+ 
+Hopefully this gives you some next steps.  Once you can dispatch to multiple GPUs, the most common problem is memory/permissions errors – usually, these come from trying to use CUDA-aware MPI when the machine doesn’t support it.  Sometimes in that case there’s a way to enable it with the help of the cluster admins, but if not there’s always HOST_COMM_BUFFERS, which is usually only about a 20-30% performance hit within one node.  There is also a known issue with new Kokkos versions >= 4.1 and MPI on Nvidia cards, but KHARMA should default to Kokkos 4.0 now to avoid it.
+
 ### Known Incompatibilities:
 
 Generally, the compiler versions present on modern supercomputers or operating systems will work fine to compile KHARMA, but be careful using older compilers and software.  Here's an incomplete list of known bad combinations:
