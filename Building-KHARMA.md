@@ -45,7 +45,7 @@ When switching compilers, architectures, or devices, you may additionally need t
 ```
 When using KHARMA to compile HDF5, `cmake` will print a scary red error message about the HDF5 folder being a subfolder of the source directory.  This can be safely ignored, as all build files are still generated successfully.  We'll revisit the HDF5 compile if this becomes a real problem.
 
-After compiling once successfully, you generally will not need to specify `clean` any longer, thus avoiding full recompilation for small changes.  However, after large changes, `clean` is generally the more repeatable experience.
+After the CMake configuration step has completed successfully at least once (you see `-- Build files have been written to:` and start getting `[X%] Building CXX object` messages), you generally will not need to specify `clean` any longer, which can save you a lot of time.  After some reconfigurations, git updates, etc, CMake may want to reconfigure itself and builds without `clean` may start to fail; just specify `clean` again to reset them.
 
 If you run into issues when compiling, remember to check the "Known Incompatibilities" section of this page, as well as the open [issues](https://github.com/AFD-Illinois/kharma/issues).  If the compile breaks on a supported machine, please open a new issue.
 
@@ -61,17 +61,89 @@ There are several more useful options:
 3. `noimplicit` will skip compiling the implicit solver.  This is really only useful if an update to Parthenon/Kokkos breaks something in the `kokkos-kernels`.
 4. `nocleanup` will skip compiling the B field cleanup/simulation resizing support.  This is useful if a Parthenon update breaks the `BiCGStab` solver.
 
-The most up-to-date option listing can be found at the top of the `make.sh` source.  Machine files may provide additional options (usually at least an option to choose the compiler stack, e.g. `gcc`, `icc` etc) -- read the relevant machine file for those.
+The most up-to-date option listing can be found at the top of the `make.sh` source.  Machine files may provide additional options (e.g. for choosing a compiler with `gcc`, `icc` etc.) -- read the relevant machine file for those.
 
 ## Writing Machine Files
 
-TODO
+When compiling on new machines, it's likely that there are specific quirks, library locations, modules, etc. which are needed to make KHARMA compile and run correctly and efficiently.  These can be listed together in a single shell script to make the lives of future users (including yourself) much easier.  The goal of a machine file is that `./make.sh clean [cuda, hip]` should work for anyone using the same machine and a default clone of KHARMA.
+
+New machine files should generally start from the examples already present in the `machines/` folder.  Let's take a look at one of the more involved scripts, for OLCF's Frontier supercomputer:
+
+```
+# Config for OLCF Frontier
+
+if [[ $HOST == *".frontier.olcf.ornl.gov" ]]
+then
+  HOST_ARCH=ZEN3
+  DEVICE_ARCH=VEGA90A
+
+  MPI_EXE=srun
+  NPROC=64
+
+  if [[ $ARGS == *"hip"* ]]; then
+    # HIP compile for AMD GPUs
+
+    if [[ $ARGS == *"cray"* ]]; then
+      module load PrgEnv-cray
+      module load craype-accel-amd-gfx90a
+      module load amd-mixed
+    else
+      module load PrgEnv-amd
+      module load craype-accel-amd-gfx90a
+    fi
+
+    module load cray-hdf5-parallel
+
+    if [[ $ARGS == *"hipcc"* ]]; then
+      CXX_NATIVE=hipcc
+      C_NATIVE=hipcc
+      export CXXFLAGS="-I$CRAY_HDF5_PARALLEL_PREFIX/include -L$CRAY_HDF5_PARALLEL_PREFIX/lib -l:libhdf5_parallel.a"
+    else
+      CXX_NATIVE=CC
+      C_NATIVE=cc
+      export CXXFLAGS="-noopenmp -mllvm -amdgpu-function-calls=false $CXXFLAGS"
+    fi
+
+    # Runtime
+    MPI_NUM_PROCS=8
+    MPI_EXTRA_ARGS="-c1 --gpus-per-node=8 --gpu-bind=closest"
+    export MPICH_GPU_SUPPORT_ENABLED=1
+    export FI_CXI_RX_MATCH_MODE=software
+  else
+    # CPU Compile with the defaults
+    MPI_NUM_PROCS=1
+  fi
+fi
+```
+
+This is an example of all design patterns for machine files:
+1. They should contain a hostname check (all machine files are parsed when compiling or running, so it is important each one is a no-op except on its intended host).  Check the results of `hostname -f` on both the login and compute nodes, and write the strictest possible check to avoid interfering with others.
+2. Machine files can implement their own options, as well as reacting to the `cuda`, `hip`, or other common command-line options.  The parsing can be loose, as in this file, so long as options do not contain others as sub-strings.
+3. Machine files are responsible for loading any non-default modules, to make the compile consistent and easy for different users.
+4. Machine files can set both internal variables for `make.sh`, and global environment variables such as `CXXFLAGS`
+5. Machine files are parsed at compile time *and* runtime, so they can also set any necessary environment variables for running (so long as you use `run.sh`!).  Any arguments passed at compile time are remembered and set identically at runtime.
+
+Full list of environment variables understood by `make.sh`:
+1. `NPROC`: number of `make` jobs to launch in parallel, generally the number of processors on a node.  Only used for compiling, not for running!  If you want particular numbers of OpenMP threads, set those manually.
+1. `C_NATIVE`, `CXX_NATIVE`: manually specify the *host* C and C++ compilers to use.  `make.sh` will still call the CUDA compiler & Kokkos wrappers correctly, but will direct them to these compilers under the hood.
+2. `HOST_ARCH`, `DEVICE_ARCH`: for manually setting the CPU and GPU architectures.  Usually not needed anymore unless cross-compiling or optimizing, see next section.
+3. `PREFIX_PATH`: For directing CMake to any libraries it does not find automatically, e.g. HDF5.  Also uncommon now, thanks to the `hdf5` option.
+4. `EXTRA_FLAGS`: Any more CMake options, for example to override Parthenon compile-time options.
+5. `MPI_EXE`, `MPI_NUM_PROCS`, `MPI_EXTRA_ARGS`: These control how `run.sh` calls MPI by default.  E.g., on Frontier we set `run.sh` to use 8 MPI processes by defualt, and to bind them each to a GPU.  Then, instead of `srun -n 8 -c1 --gpus-per-node=8 --gpu-bind=closest ./kharma.hip -i input.par` we can simply use `./run.sh -i input.par`.
+
+And of course, machine files can export variables read by CMake, the OS, or the MPI or OpenMP implementation, e.g.
+* `CXXFLAGS`
+* `OMP_NUM_THREADS`, `OMP_PLACES`, `OMP_PROC_BIND`
+* Anything your computing center tells you to add to your batch scripts, e.g. to work around Cray's bad MPI implementation or whatever
+
+### Private Machine Files
+If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write files for private or uncommon machines, without having to lug around a separate file to place in the `machines/` folder every time you clone KHARMA.
 
 ## Optimization
-The build script `make.sh` tries to guess an architecture when compiling, defaulting to code which will be reasonably fast on modern machines.  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
+The build script `make.sh` defaults to compiling for the architecture of the host CPU (and GPU, if enabled).  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
 
 ```bash
-PREFIX_PATH=/absolute/path/to/phdf5 HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.sh clean cuda
+HOST_ARCH=CPUVER DEVICE_ARCH=GPUVER ./make.sh clean cuda
 ```
 
 Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particular architecture & set of compile flags, e.g. "SKX" for Skylake-X, "HSW" for Haswell, or "AMDAVX" for Ryzen/EPYC processors, and VOLTA70, TURING75, or AMPERE80 for Nvidia GPUs.  A list of a few common architecture strings is provided in `make.sh`, and a full (usually) up-to-date [list](https://kokkos.github.io/kokkos-core-wiki/keywords.html) is kept in the Kokkos documentation.  (Note `make.sh` needs only the portion of the flag *after* `Kokkos_ARCH_`).
@@ -80,7 +152,7 @@ Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particula
 If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you use is CUDA-aware -- this allows direct communication from GPUs to the network without involving CPU and RAM, which is much faster.  There are notes for particular systems on the [machines](https://github.com/AFD-Illinois/kharma/wiki/Machines) page.
 
 ## Container
-In the past, there has been a KHARMA [container](https://gitlab.com/AFD-Illinois/kharma/container_registry), which avoids compiling the code at all.  It is only updated for stable KHARMA versions, so YMMV working closely with the code when following this method.
+In the past, there has been a KHARMA [container](https://gitlab.com/AFD-Illinois/kharma/container_registry), which avoids compiling the code at all.  It is not often updated now, so YMMV working closely with the code when following this method.
 
 To pull & use the container:
 ```bash
