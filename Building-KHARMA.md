@@ -170,9 +170,9 @@ If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you us
 ### Process binding: GPUs
 Generally, when running with GPUs enabled, KHARMA does almost no work in parallel across CPU cores.  Thus each host process should only require 1-2 CPU cores to perform optimally.  However, bad process binding might allocate cores which are not nearby to the accompanying GPUs, or worse, allocate all cores to all MPI ranks, causing contention among all ranks for core 0 while all others sit idle.
 
-To avoid the second catastrophe, which can hamper performance by 10x, you can simply *refrain from setting* `OMP_PROC_BIND` and `OMP_PLACES` (even though Kokkos tells you to do so when starting up KHARMA).
+To avoid the latter catastrophe, which can hamper performance by 10x, you can simply *refrain from setting* `OMP_PROC_BIND` and `OMP_PLACES` (even though Kokkos tells you to do so when starting up KHARMA).
 
-If using `srun` on a modern machine, the options `--gpus-per-task=1 --gpu-bind=closest` may be available to you -- if so, they are the most reliable way to obtain KHARMA's preferred process binding.  Any number of CPUs can be requested with `-c`, and slurm will ensure that each process receives the cores closest to its assigned GPU.
+If using `srun` on a modern machine, the options `--gpus-per-task=1 --gpu-bind=closest` may be available to you -- if so, they are the most reliable way to obtain KHARMA's preferred process binding.  Any number of CPU cores can be requested with `-c`, and slurm will ensure that each process receives the cores closest to its assigned GPU.
 
 If those options are not available, It is sometimes preferable to use `mpirun` command even where `srun` is available.  If using `mpirun`, there is an option `--map-by` which controls process mapping across nodes, though not strictly the GPU or core mapping.  Various machine files use `--map-by`, for example the Delta script defaults to `--map-by ppr:4:node:pe=16`, which allocates 4 MPI ranks per node (1 per GPU), each with 16 CPU cores, so as to map the closest CPU cores to each GPU.
 
