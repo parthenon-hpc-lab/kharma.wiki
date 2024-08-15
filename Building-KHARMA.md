@@ -152,7 +152,7 @@ CXXFLAGS="-Wl,-ld_classic"
 ```
 
 ## Optimization
-Various tricks for trying to make KHARMA go faster (or in some cases, fast at all).
+Various tricks for trying to make KHARMA go faster (or in some cases, fast at all).  Remember there are lots of examples of trying to make KHARMA go fast on existing machines, in `scripts/batch/` and `machines/`.  These may be useful when troubleshooting your own performance issues!
 
 ### Architecture specification
 The build script `make.sh` defaults to compiling for the architecture of the host CPU (and GPU, if enabled).  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
@@ -165,7 +165,6 @@ Where `CPUVER` and `GPUVER` are the strings used by Kokkos to denote a particula
 
 ### CUDA-aware MPI
 If deploying KHARMA to a machine with GPUs, be careful that the MPI stack you use is CUDA-aware -- this allows direct communication from GPUs to the network without involving CPU and RAM, which is much faster.  The software for achieving this is system-specific and very low-level: there are notes for a few systems on the [machines](https://github.com/AFD-Illinois/kharma/wiki/Machines) page, but generally the most reliable option is to contact your system administrators or documentation for help.
-
 
 ### Process binding: GPUs
 Generally, when running with GPUs enabled, KHARMA does almost no work in parallel across CPU cores.  Thus each host process should only require 1-2 CPU cores to perform optimally.  However, bad process binding might allocate cores which are not nearby to the accompanying GPUs, or worse, allocate all cores to all MPI ranks, causing contention among all ranks for core 0 while all others sit idle.
@@ -182,9 +181,6 @@ If MPI mapping is insufficient, one can control the visible CPU cores and GPU de
 Technically, KHARMA runs most efficiently when each MPI process uses a single CPU core, and no OpenMP parallelism is used.  However, since each core must then have a separate simulation block, the resulting mesh will contain hundreds or thousands of meshblocks, which are inefficient to read and process and generally a pain to deal with if one is used to single-block simulations.
 
 Thus for convenience, KHARMA supports OpenMP hybrid parallelism.  Generally, one block per NUMA domain (i.e., 1/socket on multi-CPU machines, or sometimes 4/socket on AMD processors) provides the best performance by a small margin.  Optimal performance with OpenMP requires setting the `OMP_PROC_BIND` and `OMP_PLACES` variables, along with suitable MPI or slurm options to mask each MPI process away from the rest of the processor (Generally, `--map-by` or some variation, see above).  This varies a lot by machine and processor type, and is generally covered in a cluster's documentation (unlike the above GPU+MPI tricks, which seemingly remain arcane almost everywhere).
-
-### Batch scripts
-The existing batch system scripts for KHARMA are in `scripts/batch/` -- these often include 
 
 ## Troubleshooting
 ### MPI with GPUs
