@@ -69,7 +69,7 @@ When compiling on new machines, it's likely that there are specific quirks, libr
 
 New machine files should generally start from the examples already present in the `machines/` folder.  Let's take a look at one of the more involved scripts, for OLCF's Frontier supercomputer:
 
-```
+```bash
 # Config for OLCF Frontier
 
 if [[ $HOST == *".frontier.olcf.ornl.gov" ]]
@@ -137,7 +137,19 @@ And of course, machine files can export variables read by CMake, the OS, or the 
 * Anything your computing center tells you to add to your batch scripts, e.g. to work around Cray's bad MPI implementation or whatever
 
 ### Private Machine Files
-If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write a file for a private machine once, and any copy of KHARMA on that machine will use your custom file without you having to constantly remember to copy it into `machines/`.
+If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write a file for a private machine once, and any copy of KHARMA on that machine will use your custom file without you having to constantly remember to copy it into `machines/`.  Private machine files also don't require a hostname check.  Example from an M1 Mac:
+
+```bash
+# Kokkos doesn't auto-detect this for some reason
+HOST_ARCH=ARMV81
+
+# *actually* use GCC
+export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"
+PREFIX_PATH="/Users/bprather/Code/kharma/external/hdf5;/opt/homebrew/"
+C_NATIVE=/opt/homebrew/bin/gcc-13
+CXX_NATIVE=/opt/homebrew/bin/g++-13
+CXXFLAGS="-Wl,-ld_classic"
+```
 
 ## Optimization
 The build script `make.sh` defaults to compiling for the architecture of the host CPU (and GPU, if enabled).  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
