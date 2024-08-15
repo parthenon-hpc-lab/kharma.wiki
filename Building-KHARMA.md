@@ -145,7 +145,7 @@ HOST_ARCH=ARMV81
 
 # *actually* use GCC
 export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"
-PREFIX_PATH="/Users/bprather/Code/kharma/external/hdf5;/opt/homebrew/"
+PREFIX_PATH="$HOME/Code/kharma/external/hdf5;/opt/homebrew/"
 C_NATIVE=/opt/homebrew/bin/gcc-13
 CXX_NATIVE=/opt/homebrew/bin/g++-13
 CXXFLAGS="-Wl,-ld_classic"
