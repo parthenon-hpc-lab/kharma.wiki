@@ -137,7 +137,7 @@ And of course, machine files can export variables read by CMake, the OS, or the 
 * Anything your computing center tells you to add to your batch scripts, e.g. to work around Cray's bad MPI implementation or whatever
 
 ### Private Machine Files
-If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write files for private or uncommon machines, without having to lug around a separate file to place in the `machines/` folder every time you clone KHARMA.
+If `make.sh` sees a file `$HOME/.config/kharma.sh` it will parse that file instead of using the files in `machines/`.  This way, you can write a file for a private machine once, and any copy of KHARMA on that machine will use your custom file without you having to constantly remember to copy it into `machines/`.
 
 ## Optimization
 The build script `make.sh` defaults to compiling for the architecture of the host CPU (and GPU, if enabled).  However, you can manually specify a host and/or device architecture.  For example, when compiling for CUDA:
