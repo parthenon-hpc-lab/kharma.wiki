@@ -2,7 +2,7 @@ To run a particular problem with KHARMA, you can usually simply invoke `kharma.h
 ```bash
 $ ./kharma.host -i pars/orszag_tang.par
 ```
-KHARMA benefits from certain runtime environment variables controlling CPU pinning and occupancy, which can be handled by the wrapper `run.sh`.  The script is not intended to be terribly robust, but rather to serve as a guide to running KHARMA on different machines in an efficient way.
+KHARMA benefits from certain runtime environment variables controlling CPU pinning and occupancy, which can be handled by the wrapper `run.sh`, described below.
 
 Note that some MPI libraries may require that `kharma.{host,cuda}` be run with `mpirun -n 1 ./kharma.host` even when invoking a single process.  NVHPC in particular simply hangs if invoked without an external MPI environment.
 
@@ -17,6 +17,27 @@ $ ./kharma.host -i pars/orszag_tang.par debug/verbose=1
 Parameters should *not* be preceded with the usual dashes or other flag characters.
 
 Parthenon will warn (but not crash) if a new parameter is specified from the command line which is not present in the parameter file.  Parameters which are unused or unknown to Parthenon or KHARMA will be silently ignored.
+
+## `run.sh`
+
+The `run.sh` script exists mostly to run the [machine file](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA#writing-machine-files) when running KHARMA, just as it was run when compiling.  That way, any `module load` statements in the machine file are executed identically when running as when compiling.  `run.sh` does not require the extra arguments (e.g., `clean` or `cuda`) used in make.sh -- when `make.sh` is run, all arguments are recorded in the file `make_args` in KHARMA's source directory, and `run.sh` automatically reads this so that the `$ARGS` variable is set the same when running as it was when building.
+
+Using `run.sh` is of course optional, it does nothing that cannot be done manually or in a batch script.  The convenience is that any quirks to be aware of when running the code (extra MPI flags, environment variables such as `MPICH_GPU_SUPPORT_ENABLED`, etc, etc) can be centralized in the machine file.  Then, whether invoked interactively or from a batch script, KHARMA has the same environment and MPI conventions.  Or at least that's the hope, `run.sh` is an informal tool and can break for your case -- further, not all machine files are written with it in mind.
+
+In addition to parsing the machine file for defaults, `run.sh` allows a few command-line overrides.  Note they *must* appear in the order listed here.  Any `run.sh` options should appear before KHARMA options.
+* `trace`, `prof`, `nvprof`, described below
+* `-n`, `-nt`, number of MPI ranks and number of OpenMP threads per rank
+* `-b` name of the KHARMA binary to use (e.g., usually `kharma.host` or `kharma.cuda`). Convenient if you have multiple executables you're testing against one another
+
+Additionally, the `MPI_EXE`, `MPI_NUM_PROCS`, and `MPI_EXTRA_ARGS` environment variables are respected, if present.
+
+Yes, the parsing in `run.sh` is extremely delicate.  An overhaul of `make.sh` and `run.sh` parameters is long overdue...
+
+## Tracing and Profiling
+
+If the [Kokkos tools](https://github.com/kokkos/kokkos-tools) are compiled alongside KHARMA (that is, not within KHARMA's source directory, but with the same parent folder) then one can invoke `./run.sh trace [other options]` and see a running log of most KHARMA functions called, as well as every Kokkos kernel invoked over the run.  Note that `trace` *must* be the first option listed!  This is separate from KHARMA's own tracing (https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA#makesh-options); it is slightly more verbose, but the greatest benefit is that KHARMA does not need to be recompiled to use the Kokkos tools tracing.
+
+Again assuming an installation of the Kokkos tools alongside KHARMA, profiling is available with `./run.sh prof [other options]`, which will print a summary of time spent in each Kokkos kernel at the end of execution, in JSON format.  The NVProf connector can be invoked with `./run.sh nvprof [other options]`.
 
 ## Outputs
 
