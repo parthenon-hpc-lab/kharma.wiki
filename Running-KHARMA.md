@@ -55,6 +55,8 @@ A simulation can be resumed very simply from such a file.  E.g. to restart a tor
 ```bash
 $ ./kharma.cuda -r torus.out1.00200.rhdf
 ```
-Note that `-r` is *incompatible* with `-i`.  All of the original problem parameters are saved to `.rhdf` files, and Parthenon will read them automatically when restarting a simulation, so no parameter file is necessary.
+All of the original problem parameters are saved to `.rhdf` files, and Parthenon will read them automatically when restarting a simulation, so you needn't specify a parameter file in addition to a restart file.
 
-Parameters can be overridden when restarting, using exactly the same syntax as when running a new problem.  Needless to say, be very careful with this -- many potential changes (e.g., mesh size) will at best produce gibberish, at worst segmentation faults.
+Parameters can be overridden when restarting, using exactly the same syntax as when running a new problem.  Needless to say, be very careful with this, as there are no guardrails or parameter checks in place to prevent silly parameter changes. Many parameters are used only during problem initialization, so changes will produce no effect.  Others will produce gibberish, and some, like the mesh size, will 
+
+If you know what you are doing and want to override many parameters at once, the command line is a tedious and ephemeral way to do so.  Starting in KHARMA 2024.8 you can specify both `-r <name>.rhdf` and then `-i <name>.par`.  All parameters present in the latter will override settings in the former, and any new settings will be added as well.  This is most commonly used to restart a plain GRMHD simulation with additional physics enabled.
