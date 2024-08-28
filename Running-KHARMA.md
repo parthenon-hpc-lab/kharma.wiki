@@ -35,7 +35,7 @@ Yes, the parsing in `run.sh` is extremely delicate.  An overhaul of `make.sh` an
 
 ## Tracing and Profiling
 
-If the [Kokkos tools](https://github.com/kokkos/kokkos-tools) are compiled alongside KHARMA (that is, not within KHARMA's source directory, but with the same parent folder) then one can invoke `./run.sh trace [other options]` and see a running log of most KHARMA functions called, as well as every Kokkos kernel invoked over the run.  Note that `trace` *must* be the first option listed!  This is separate from KHARMA's own tracing (https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA#makesh-options); it is slightly more verbose, but the greatest benefit is that KHARMA does not need to be recompiled to use the Kokkos tools tracing.
+If the [Kokkos tools](https://github.com/kokkos/kokkos-tools) are compiled alongside KHARMA (that is, not within KHARMA's source directory, but with the same parent folder) then one can invoke `./run.sh trace [other options]` and see a running log of most KHARMA functions called, as well as every Kokkos kernel invoked over the run.  Note that `trace` *must* be the first option listed!  This is separate from KHARMA's own [tracing](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA#makesh-options); it is slightly more verbose, but the greatest benefit is that KHARMA does not need to be recompiled to use the Kokkos tools tracing.
 
 Again assuming an installation of the Kokkos tools alongside KHARMA, profiling is available with `./run.sh prof [other options]`, which will print a summary of time spent in each Kokkos kernel at the end of execution, in JSON format.  The NVProf connector can be invoked with `./run.sh nvprof [other options]`.
 
