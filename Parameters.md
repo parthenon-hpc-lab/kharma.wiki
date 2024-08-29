@@ -12,13 +12,22 @@ Any block beginning `parthenon/` consists of global options, generally implement
 * `numlevel`: maximum total number of refinement levels to use, with `1` being no refinement.
 * `nx1`, `nx2`, `nx3`: Size of the (base-level, Eulerian, evenly-spaced) mesh.  KHARMA uses transformed coordinate systems to compress these where they are useful, see the [`<coordinates>`](https://github.com/AFD-Illinois/kharma/wiki/Parameters#coordinates) block.
 
+### Non-spherical systems
+In spherical geometry the following parameters are unnecessary: KHARMA automatically sets these variables, using `coordinates/r_out`, `coordinates/r_in` if specified, and assuming a full sphere.  Note that Parthenon examples and old parameter files sometimes set, e.g., `ix1_bc` in this section, but these should never be set in KHARMA parameter files. Use `<boundaries>` instead.
+* `x1min`, `x1max`, `x2min`, `x2max`, `x3min`, `x3max`: boundaries of the mesh in the $X^1$, $X^2$, and $X^3$ coordinates.  Note that if you are applying a coordinate transformation, these are specified in the "native" coordinates of the code, not the "base" coordinates $r$, $\theta$, $\phi$.
+
 ## `<parthenon/meshblock>`
 * `nx1`, `nx2`, `nx3`: size of a meshblock.  Must evenly divide into the mesh size.
+
+## `<parthenon/static_refinementX>`
+* `x1min`, `x1max`, `x2min`, `x2max`, `x3min`, `x3max`: Region to refine.  Any block overlapping this region will be refined to the specified level, then adjacent blocks will be refined to one level fewer, and so on to keep proper nesting (no block bordering a block more than one refinement level higher or lower).  In KHARMA (but not Parthenon generally) these are specified as a *proportion* of the total lengths, i.e., `coordinates/x1min` = 0, `coordinates/x1max` = 1.  This makes the simple refinement geometries usually used in KHARMA (e.g., "refine the midplane close to EH" or "refine the funnel wall") a bit easier and more robust to tweaks in the coordinate transformation, domain size, or other parameters.
+* `level`: Level to refine all overlapping blocks.  `0` indicates no refinement, `1` refines by a level over the base grid, etc.  Note that a grid with 1 level of refinement in addition to the base has `parthenon/mesh/numlevel` = 2, but `parthenon/static_refinement0/level` = 1.
 
 ## `<coordinates>`
 These parameters detail the coordinate transformation between "native" coordinates (where the code evenly spaces zones and generally does its calculations) and the "embedding" coordinates (whatever simpler coordinate system covers the desired spacetime, e.g. spherical Kerr-Schild coordinates or Cartesian coordinates in Minkowski space).  Note that extra parameters for a different 
 * `base`: `spherical_ks` aka `ks`, `spherical_bl` aka `bl`, `spherical_minkowski`, `cartesian_minkowski` aka `minkowski`.  Base or "embedding" coordinates describing the desired space-time. The `ks` and `bl` systems describe a Kerr metric -- set `a` to zero for a Schwarzchild black hole.  Several KHARMA forks implement more exotic metrics with various coordinate systems.
 * `transform`: `null` aka `none`, `exponential` aka `exp` aka `eks`, `superexponential` aka `superexp`, `modified` aka `mks`, `funky` aka `fmks`, `widepole` aka `wks`.  Coordinate transformations.  Most transformations take the radial coordinate $r \rightarrow \log(r)$, with different strengths and modes of compressing zones in $\theta$.  See the [wiki page](https://github.com/AFD-Illinois/docs/wiki/Coordinates)  or [Wong et al.](https://arxiv.org/abs/2202.11721) for details of "modified" and "funky" systems.  "Superexponential" is as described in [Tchekhovskoy et al.](https://arxiv.org/abs/1108.0412) and implemented in [HARMPI](https://github.com/atchekho/harmpi).  "Wide-pole" coordinates widen only the last zone next to the pole, and are described in full in [Cho et al.](https://arxiv.org/pdf/2405.13887) Appendix C.
+* `r_in`, `r_out`: In spherical coordinates, these set the domain size.  Only `r_out` must be set -- if `r_in` is not specified, KHARMA will place 5 zones inside the event horizon to ensure that boundary conditions do not causally affect material outside the EH by lying within the same reconstruction stencil.
 * `ext_g`: Whether to include an external gravity term, for certain very large-scale simulations (see [Cho et al.](https://arxiv.org/abs/2405.13887) eqn. 12)
 * `a`: black hole spin, in the range $(-1, 1)$ for Kerr spacetimes
 * `r_br`, `npow`, `cpow`: parameters for `superexp`; these and following parameters are coefficients in transformation formulae; consult the documentation above for specific meanings.
@@ -49,7 +58,93 @@ Time steps and limits.  Note KHARMA does *not* support all of the time-stepping 
 * `reconstruction`: `donor_cell`, `donor_cell_c`, `linear_vl`, `linear_mc`, `weno5`, `weno5_linear`, `ppm`, `ppmx`, or `mp5`.  Reconstruction scheme used to find the values of primitive variables at faces, given values at adjacent cell centers.  `linear_mc` and `linear_vl` use the monotonized central and Van Leer slope limiters, respectively.  `donor_cell_c` is just an alternate implementation of `donor_cell` for testing and behaves identically.  `weno5_linear` is a WENO5Z implementation which falls back to linear reconstruction according to smoothness indicators (Similar to WENO5-AO but simpler.  "WENO5-AO at home," if you will). `ppmx` is extremum-preserving PPM.  If you suspect the reconstruction of causing instabilities, fall back to `linear_mc`. Default: `weno5`
 * `low_order_edges`, `low_order_poles`: use `weno5` reconstruction over the interior domain, but `linear_mc` reconstruction on the `x1` and `x2` boundaries of the domain, respectively.
 * `reconstruction_floors`: apply geometric floors to the reconstructed values at faces.  Set by default for non-TVD reconstructions.
-* `reconstruction_fallback`: use results of a TVD reconstruction to replace any values which would fall below geometric floors. Overrides `reconstruction_floors` if both are set.
+* `reconstruction_fallback`: use results of a TVD reconstruction to replace any values which would fall below geometric floors. False by default, overrides `reconstruction_floors` if both are set.
 * `consistent_face_b`: When using Face-CT magnetic transport, use the existing values of corresponding magnetic field components already defined at faces, rather than reconstructed values.  This is how constrained transport schemes generally work, and it is a bad idea to turn this option off.  Default: `true`
 
-## TODO
+## `<driver>`
+* `type`: `kharma`, `imex`, or `simple`. Details of the driver modes are provided on the [Driver](https://github.com/AFD-Illinois/kharma/wiki/The-Driver) page.
+* `two_sync`: whether to perform two MPI syncs per step, updating ghost zones again after primitive variables have been solved.  On by default but likely safe to disable for simple situations using the default Kastaun primitive variable recovery and Face-CT magnetic field transport.
+
+## `<boundaries>`
+* `check_inflow`
+* `zero_polar_flux`
+* `excise_polar_flux`
+* `domain_bounds_on_conserved`:
+* `fix_corner`
+* `fix_corner_outer`
+* `check_inflow_*`
+* `zero_flux_*`
+* `reflect_face_vector_*`
+* `clean_face_B_*`
+* `reconnect_B3_*`
+* `average_EMF_*`
+* `zero_EMF_*`
+* `cancel_U3_*`
+* `cancel_T3_*`
+
+
+## `<b_field>`
+* `solver`: `flux_ct`, `face_ct`, `constraint_damping`, or `cleanup`. The mode of satisfying the constraint equation that there be no divergence of the magnetic field. The default `flux_ct` transport efficiently ensures that the divergence grows by, at maximum, a low multiple of the floating-point round-off error per step.  `face_ct` ensures the same but requires more operations, with the benefit it is compatible with SMR/AMR and excised transmitting boundary conditions.  `constraint_damping` and `cleanup` would require code development to be used at all, and considerable effort to be used on interesting problems.
+* `kill_on_large_divb`: if the magnetic field divergence ever grows beyond a limit, stop the simulation.
+* `kill_on_divb_over`: limit of acceptable divergence.  Default: `1e-3`
+* `initial_cleanup`: clean the magnetic field before running the simulation, by solving the divergence-free constraint equation (equivalent to the poisson equation).  Uses a Stabilized Biconjugate Gradient method (BiCGSTAB) for uniform grids.  Upcoming KHARMA versions use a Multigrid preconditioned BiCGSTAB to solve on SMR/AMR grids as well.  Enabled automatically when needed, only needs to be enabled manually for testing.
+* `implicit`: evolve the magnetic field semi-implicitly by solving for the next state.  Never needed currently, used to test the implicit solver.
+
+### `flux_ct`
+* `fix_polar_flux`: In order for the corrected/"constrained" flux of the magnetic field through a face to be zero, certain conditions must be met in the 
+* `fix_flux_*`: Enable `fix_flux_x1` if using Dirichlet conditions with magnetic field, if you wish to allow some limited magnetic flux through the face (while maintaining the Dirichlet condition).  `fix_flux_x2` is also available for testing in Cartesian system (spherical systems should always use `fix_polar_flux`).  Each boundary can be individually controlled with e.g. `fix_flux_inner_x1`, etc.
+* `disable_flux_ct`: Don't actually correct any fluxes of the magnetic field vector components.  This allows the divergence to grow naturally for testing and comparison.  Obviously, don't enable this unless you want the simulation to blow up.
+
+### `face_ct`
+* `ct_scheme`: `bs99`, `gs05_0`, or `gs05_c` aka `sg07`.  Method of choosing the EMF values along zone edges, which are used to calculate the change in magnetic field on zone faces in Face-CT.  `bs99` is [Balsara & Spicer](https://ui.adsabs.harvard.edu/abs/1999JCoPh.149..270B/abstract), `gs05_0` is [Gardiner & Stone](https://arxiv.org/abs/astro-ph/0501557) $\mathcal{E}_z^\circ$ non-upwinded method (eqn. 40). `gs05_c` is the the $\mathcal{E}_z^c$ method with upwinding, eqn. 42 & 51, extended to 3D in [Gardiner & Stone](https://arxiv.org/abs/0712.2634).  Default: `gs05_c`
+
+### `constraint_damping`
+* `damping`: Damping factor for reducing divergence variable $\psi$.  Factor $\lambda$ in [Dedner et al.]().
+
+## `<floors>`
+All floors in KHARMA are disabled by default, except `gamma_max` which defaults to 50, as a maximum <= 50 is assumed .  Suitable floors for torus runs can be found in the examples.
+* `disable_floors`: disable all floor applications.  Useful for tests, or simple simulations which will not clump or evacuate regions.
+* `frame`: `drift`, `normal`, `fluid`, `mixed_fluid_normal` aka `mixed`, or `mixed_fluid_drift`.  The rest frame in which new floor material is injected.  Applies to floors on density $\rho$ and internal energy $u$.  The `drift` frame 
+* `rho_min_geom` = 1e-5
+* `u_min_geom` = 1e-7
+* `rho_min_const`
+* `u_min_const`
+* `u_over_rho_max` = 10
+* `bsq_over_rho_max` = 50
+* `bsq_over_u_max`
+* `use_r_char`
+* `r_char`
+* `ktot_max`
+* `temp_adjust_u`
+* `adjust_k`
+* `gamma_max`
+
+
+### `mixed_fluid_normal`
+* `frame_switch_r`
+
+### `mixed_fluid_drift`
+* `frame_switch_beta`
+
+### `<floors_inner>` and `<fofc_floors>`
+
+
+## `<fofc>`
+* `on`: Whether to enable FOFC.
+* `use_glf`
+* `use_source_term`
+* `polar_cells`
+* `eh_buffer`
+* `consistent_face_b`
+
+## `<debug>`
+* `verbose`
+* `flag_verbose`
+* `extra_checks`
+
+## `<parthenon/outputX>`
+* `file_type`
+* `dt`
+* `single_precision_output`
+* `variables`
+* `ghost_zones`
