@@ -66,22 +66,22 @@ Time steps and limits.  Note KHARMA does *not* support all of the time-stepping 
 * `two_sync`: whether to perform two MPI syncs per step, updating ghost zones again after primitive variables have been solved.  On by default but likely safe to disable for simple situations using the default Kastaun primitive variable recovery and Face-CT magnetic field transport.
 
 ## `<boundaries>`
-* `check_inflow`
-* `zero_polar_flux`
-* `excise_polar_flux`
-* `domain_bounds_on_conserved`:
-* `fix_corner`
-* `fix_corner_outer`
-* `check_inflow_*`
-* `zero_flux_*`
-* `reflect_face_vector_*`
-* `clean_face_B_*`
-* `reconnect_B3_*`
-* `average_EMF_*`
-* `zero_EMF_*`
-* `cancel_U3_*`
-* `cancel_T3_*`
-
+All parameters with `*` can be enabled for any boundary by adding the name, e.g. `check_inflow_inner_x1`.  Most such options are implemented for most boundaries, but generally they are supposed to be set by KHARMA according to the first few options.  Overriding them is allowed for testing.
+* `check_inflow`: test for inward-directed velocity and reset it to zero.  Enabled by default for outflow boundaries.
+* `zero_polar_flux`: disallow any flux over the pole itself, as the size of polar faces is zero in a full grid.  Default: `true`
+* `excise_polar_flux`: allow fluxes over the pole as if the last half-zone were excised, but otherwise treat the grid as full.  Useful for making transmitting boundary conditions less disruptive. Overrides `zero_polar_flux`. Default: `false`
+* `domain_bounds_on_conserved`: apply the physical boundaries to conserved variables, rather than primitive variables. Experimental for future performance improvements. Default: `false`
+* `fix_corner`: re-apply inner X1 boundary conditions after applying X2 boundary conditions. Definitely necessary for outflow/reflecting conditions with Flux-CT magnetic field, questionably necessary with a more modern scheme. Default: `true`
+* `fix_corner_outer`: fix the outer corner. Extremely uncommon to need this.  Default: `false`
+* `check_inflow_*`: test a particular boundary for inflow.  Default for outflow boundaries.
+* `zero_flux_*`: zero the flux through a particular boundary. Default for polar boundaries.
+* `reflect_face_vector_*`: invert corresponding face-centered values on this boundary (e.g., X2 faces/B2 on X2/polar boundary). Default for polar reflecting boundaries.
+* `clean_face_B_*`: reset corresponding faces (e.g., B1 on X1 boundaries) to eliminate divergence without respecting prior values or fluxes.  Default for outflow boundaries.
+* `average_EMF_*`: average together the perpendicular values of the EMF on this face.  Used for polar boundary conditions, where EMF1 edges all occupy the same space at the pole, and for allowing coherent motion of the magnetic field at Dirichlet boundaries, where an identical EMF will not disturb the magnetic field in the boundary. Default for transmitting polar boundaries.
+* `zero_EMF_*`: zero out EMFs on this face.  Default for reflecting polar boundaries.
+* `reconnect_B3_*`: forcibly "reconnect" B3, the $\phi$ component of magnetic field by subtracting the average, e.g. about the pole where it represents a small field loop which would cancel.  Used to be used for stability of polar boundaries. Default: `false`
+* `cancel_U3_*`: forcibly advect together U3, the $\phi$ component of velocity, by subtracting the average. Used to be used for stability of polar boundaries. Default: `false`
+* `cancel_T3_*`: forcibly advect together T3, the angular momentum/$\phi$ component of the stress-energy tensor, by subtracting the average. Used to be used for stability of polar boundaries. Default: `false`
 
 ## `<b_field>`
 * `solver`: `flux_ct`, `face_ct`, `constraint_damping`, or `cleanup`. The mode of satisfying the constraint equation that there be no divergence of the magnetic field. The default `flux_ct` transport efficiently ensures that the divergence grows by, at maximum, a low multiple of the floating-point round-off error per step.  `face_ct` ensures the same but requires more operations, with the benefit it is compatible with SMR/AMR and excised transmitting boundary conditions.  `constraint_damping` and `cleanup` would require code development to be used at all, and considerable effort to be used on interesting problems.
