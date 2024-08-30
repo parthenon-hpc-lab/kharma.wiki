@@ -105,29 +105,30 @@ All parameters with `*` can be enabled for any boundary by adding the name, e.g.
 All floors in KHARMA are disabled by default, except `gamma_max` which defaults to 50, as a maximum <= 50 is assumed .  Suitable floors for torus runs can be found in the examples.
 * `disable_floors`: disable all floor applications.  Useful for tests, or simple simulations which will not clump or evacuate regions.
 * `frame`: `drift`, `normal`, `fluid`, `mixed_fluid_normal` aka `mixed`, or `mixed_fluid_drift`.  The rest frame in which new floor material is injected.  Applies to floors on density $\rho$ and internal energy $u$.  The `drift` frame 
-* `rho_min_geom` = 1e-5
-* `u_min_geom` = 1e-7
-* `rho_min_const`
-* `u_min_const`
-* `u_over_rho_max` = 10
-* `bsq_over_rho_max` = 50
-* `bsq_over_u_max`
-* `use_r_char`
-* `r_char`
-* `ktot_max`
-* `temp_adjust_u`
-* `adjust_k`
-* `gamma_max`
-
+* `rho_min_geom`: geometrically falling minimum on $\rho$.  Value represents the floor at $1 r_g$.  Floor is scaled as $r^{-3/2}$ unless `use_r_char` is set, when it is scaled by $r^{-2} * 1/(1 + r/r_{char})$ (uncommon). Generally set low for tori, `1e-5` or `1e-6`
+* `u_min_geom` . Set below `rho_min_geom`, `1e-7` or `1e-8`
+* `rho_min_const`: constant $\rho$ floor over all space.  Generally left at default `1e-20`, can cause problems in spherical coordinates if too high.  This floor is applied by the "Kastaun" inverter in the fluid frame, regardless of `frame` setting.
+* `u_min_const`: constant $u$ floor over all space.  Generally left at default `1e-20`, can cause problems in spherical coordinates if too high. This floor is applied by the "Kastaun" inverter in the fluid frame, regardless of `frame` setting.
+* `u_over_rho_max`: maximum temperature, enforced by adding density unless `temp_adjust_u` is set.  Good panacea for explosions but not very accurate, a limit at `10` or worse yet `2` will give you a finished simulation, at a cost.  This ceiling is applied by the "Kastaun" inverter by limiting internal energy, regardless of other settings.
+* `bsq_over_rho_max`: magnetization ceiling, adding material to avoid advecting magnetic field in vacuum.  Generally necessary: with FOFC and the Kastaun inverter, `1e3` or perhaps higher is fine, otherwise `1e2` or even lower may be necessary.
+* `bsq_over_u_max`: limit on $\beta^{-1}$.  Used to be set quite high (i.e., loosely), now generally set only a bit higher than `bsq_over_rho_max` to avoid adding material that is too cold, e.g. `1e4` for `bsq_over_rho_max` of `1e3`.
+* `use_r_char`: reduce the geometric $\rho$ and $u$ floors more quickly everywhere, and even more quickly outside a characteristic radius.  Designed to prevent buildup of material from floors as it outflows.
+* `r_char`: characteristic radius for dropping the geometric floors more quickly.  Default: `10`
+* `ktot_max`: maximum entropy, always enforced by lowering the internal energy $u$.  Can act as an effective temperature ceiling for low-density regions only, but is _highly_ dependent on fluid $\gamma$.  Strict values are around `3` for $\gamma$ of 4/3, `1500` for $\gamma$ of 5/3.
+* `temp_adjust_u`: when applying the temperature ceiling, subtract from internal energy rather than adding to density.  
+* `adjust_k`: when applying density and internal energy floors, adjust the recorded entropy $k$ to match as described in [Ressler et al.](https://arxiv.org/abs/1509.04717).  Only meaningful in simulations tracking electron temperatures using dissipation, which otherwise use the scheme from that paper.
+* `gamma_max`: maximum Lorentz factor.  Tracking fast-moving material can be inaccurate, and very high velocities are often a symptom of otherwise troubled zones, e.g. with large momenta advected into a zone at the same time most density is advected out.  This setting is also applied by the "Kastaun" inverter, and the value is assumed in the source code to be <= 50.  Default: `50`
 
 ### `mixed_fluid_normal`
-* `frame_switch_r`
+* `frame_switch_r`: the `mixed_fluid_normal` frame injects floors in the normal observer (coordinate) frame (NOF) within some radius, and in the fluid frame outside.  This prevents some instabilities observed with NOF floors over large, empty domains. This controls the switch radius (which is a hard cut, not smoothed). Default: `50`
 
 ### `mixed_fluid_drift`
-* `frame_switch_beta`
+* `frame_switch_beta`: the `mixed_fluid_drift` frame injects floors in the drift frame above a base magnetization, but in the normal observer frame in demagnetized regions.  This can improve the stability of drift frame floors if floors are hit often without much magnetic field present. This controls the maximum beta at which to use the drift frame.  Default: `10`
 
 ### `<floors_inner>` and `<fofc_floors>`
-
+There are two more sections which replicate the parameters from "floors," for different reasons:
+* The `<floors_inner>` block allows specifying an entirely different set of floors to be applied within some radius.  Setting `floors/radius_dependent_floors` to `true` and `floors/floors_switch_r` (default `50.`) will apply floors from `<floors_inner>` at radii below the cut, and `<floors>` at larger radii.  This is similar to the `mixed_fluid_normal` frame, but more flexible.  Values for `<floors_inner>` default to the values set in `<floors>`.
+* The `<fofc_floors>` block allows setting separate limit values for applying first-order flux corrections, described in the next section.  Normally, corrections are applied to any zone which would fall below the limits in `<floors>`, but adding this block allows customizing how broadly FOFC is applied, e.g. to all regions at magnetization $\sigma$ > 1, or only in regions where the density or internal energy would be reconstructed negative (or in the case of the Kastaun inverter, reconstructed to their constant floor values).
 
 ## `<fofc>`
 * `on`: Whether to enable FOFC.
