@@ -99,7 +99,7 @@ All parameters with `*` can be enabled for any boundary by adding the name, e.g.
 * `ct_scheme`: `bs99`, `gs05_0`, or `gs05_c` aka `sg07`.  Method of choosing the EMF values along zone edges, which are used to calculate the change in magnetic field on zone faces in Face-CT.  `bs99` is [Balsara & Spicer](https://ui.adsabs.harvard.edu/abs/1999JCoPh.149..270B/abstract), `gs05_0` is [Gardiner & Stone](https://arxiv.org/abs/astro-ph/0501557) $\mathcal{E}_z^\circ$ non-upwinded method (eqn. 40). `gs05_c` is the the $\mathcal{E}_z^c$ method with upwinding, eqn. 42 & 51, extended to 3D in [Gardiner & Stone](https://arxiv.org/abs/0712.2634).  Default: `gs05_c`
 
 ### `constraint_damping`
-* `damping`: Damping factor for reducing divergence variable $\psi$.  Factor $\lambda$ in [Dedner et al.]().
+* `damping`: Damping factor for reducing divergence variable $\psi$.  Factor $\lambda$ in [Dedner et al.](https://ui.adsabs.harvard.edu/abs/2002JCoPh.175..645D/abstract).
 
 ## `<inverter>`
 * `type`: `kastaun`, `onedw`, or `none`.  The `kastaun` inverter implements the scheme from [Kastaun et al.](https://arxiv.org/abs/2005.01821), which is extremely robust and guarantees convergence to a reasonable set of primitive variables under a broad set of circumstances. `onedw` implements the $1D_W$ scheme from [Noble et al.](https://arxiv.org/abs/astro-ph/0512420).  If the `kastaun` implementation is too slow or (God forbid) unreliable, the interested user might consider implementing the robust Newton-Raphson solver of [Cai et al.](https://arxiv.org/abs/2404.05531).  If running a suitably non-relativistic problem, skipping inversion by specifying `none` may speed up execution a bit.
@@ -136,21 +136,22 @@ There are two more sections which replicate the parameters from "floors," for di
 * The `<fofc_floors>` block allows setting separate limit values for applying first-order flux corrections, described in the next section.  Normally, corrections are applied to any zone which would fall below the limits in `<floors>`, but adding this block allows customizing how broadly FOFC is applied, e.g. to all regions at magnetization $\sigma$ > 1, or only in regions where the density or internal energy would be reconstructed negative (or in the case of the Kastaun inverter, reconstructed to their constant floor values).
 
 ## `<fofc>`
-* `on`: Whether to enable FOFC.
-* `use_glf`
-* `use_source_term`
-* `polar_cells`
-* `eh_buffer`
-* `consistent_face_b`
+First-order flux corrections (FOFC) attempt to avoid using simulation floors as often, by replacing fluxes around "troubled" zones with first-order versions, which are more diffusive but carry stronger guarantees about preserving positivity.
+* `on`: whether to enable FOFC.  Default: `false`
+* `use_glf`: whether to use global Lax-Friedrichs fluxes (signal speed of $c$) in computing first-order fluxes. Default: `false`
+* `use_source_term`: include the geometric source term when computing which zones will fall below the floors
+* `polar_cells`: always enable FOFC this many cells from the pole. Default: `0`
+* `eh_buffer`: radius outside the black hole event horizon inside which FOFC is always enabled.  Prevents use of HLLE fluxes or other high-order shenanigans at/inside the EH. Default: `0.1`
+* `consistent_face_b`: whether to use existing or reconstructed magnetic field values at matching faces (see `flux/consistent_face_b`).  This can improve stability, and using reconstructed magnetic fields in the small percentage of FOFC cells is at least more defensible than enabling it everywhere.  Default: `false`
 
 ## `<debug>`
-* `verbose`
-* `flag_verbose`
-* `extra_checks`
+* `verbose`: level of output verbosity. `0` is quite terse, `1` enables normal archival output, `2` more debugging-oriented output.
+* `flag_verbose`: verbosity in printing "flagged" zones: floors, inversion failures, solver, failures, flux corrections, etc.  `0` omits printing, `1` prints total numbers of each flag, `2` breaks out which flags were hit.
+* `extra_checks`: step-end checks for obviously undesirable states: `0` disables checks, `1` checks for zero or NaN signal speeds, `2` additionally checks for any negative $\rho$, $u$, and $\rho u^t$ after each step.
 
 ## `<parthenon/outputX>`
-* `file_type`
-* `dt`
-* `single_precision_output`
-* `variables`
-* `ghost_zones`
+* `file_type`: `hdf5`, `rst`, or `hst`.  Type of output.  Normal dump files are `hdf5`, files intended for restarting the simulation are `rst`, and the history output is `hst` (text file with diagnostics, e.g. flags hit, accretion rate, magnetization, magnetic field divergence). All history outputs will contain the same information, this is a Parthenon limitation.
+* `dt`: output frequency in simulation time units
+* `single_precision_output`: whether to output in single precision, to save disk space
+* `ghost_zones`: whether to include ghost zones in output.  Not needed for `rst` files any more, optional for `hdf5` files.
+* `variables`: which variables to output.  Listing prefixes outputs all variables with that prefix, e.g. "`prims`" for `prims.rho`, `prims.u`, `prims.uvec`, (if present) `prims.B`, and any other variables with that prefix.  `jcon` outputs the 4-current, which takes a bit of extra computation time per output.  `fflag` indicates floor hits during the step that produced the output, `pflag` indicates inversion failures, and a few other flags exist for semi-implicit/Extended MHD simulations.  Generally, any Parthenon field (anything added with `AddField` in a package's `Initialize` function) can be added to the list of variables to output in an `hdf5` file. `variables` may also be specified for `hst` files, to add extra diagnostic columns to the output. `conserved_vars` tallies totals of conserved variables, `luminosities` totals jet and luminosity diagnostics, `eh_fluxes_cell` totals accretion rates at the EH using cell-centered values, and `eh_fluxes_flux` uses the face-centered fluxes themselves.  `all_reductions` just enables everything.
