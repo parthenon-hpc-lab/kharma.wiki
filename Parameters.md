@@ -146,7 +146,7 @@ First-order flux corrections (FOFC) attempt to avoid using simulation floors as 
 
 ## `<debug>`
 * `verbose`: level of output verbosity. `0` is quite terse, `1` enables normal archival output, `2` more debugging-oriented output.
-* `flag_verbose`: verbosity in printing "flagged" zones: floors, inversion failures, solver, failures, flux corrections, etc.  `0` omits printing, `1` prints total numbers of each flag, `2` breaks out which flags were hit.
+* `flag_verbose`: verbosity in printing "flagged" zones: floors, inversion failures, solver failures, flux corrections, etc.  `0` omits printing, `1` prints total numbers of each flag, `2` breaks out which flags were hit.
 * `extra_checks`: step-end checks for obviously undesirable states: `0` disables checks, `1` checks for zero or NaN signal speeds, `2` additionally checks for any negative $\rho$, $u$, and $\rho u^t$ after each step.
 
 ## `<parthenon/outputX>`
