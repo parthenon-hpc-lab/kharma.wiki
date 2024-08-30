@@ -150,6 +150,7 @@ First-order flux corrections (FOFC) attempt to avoid using simulation floors as 
 * `extra_checks`: step-end checks for obviously undesirable states: `0` disables checks, `1` checks for zero or NaN signal speeds, `2` additionally checks for any negative $\rho$, $u$, and $\rho u^t$ after each step.
 
 ## `<parthenon/outputX>`
+Files to output during a simulation for visualization or diagnostics.  You can specify as many `outputX` blocks as you wish, generally they are numbered starting from `0`.  Usually, `output0` is the `hdf5`/visualization output (`.phdf`), `output1` is the `rst`/restarting checkpoints (`.rhdf`), and `output2` is the history file (`.hst`). For reading outputs, see the [docs](https://github.com/AFD-Illinois/kharma/wiki/Running-KHARMA#outputs)
 * `file_type`: `hdf5`, `rst`, or `hst`.  Type of output.  Normal dump files are `hdf5`, files intended for restarting the simulation are `rst`, and the history output is `hst` (text file with diagnostics, e.g. flags hit, accretion rate, magnetization, magnetic field divergence). All history outputs will contain the same information, this is a Parthenon limitation.
 * `dt`: output frequency in simulation time units
 * `single_precision_output`: whether to output in single precision, to save disk space
