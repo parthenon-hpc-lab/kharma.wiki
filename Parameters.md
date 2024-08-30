@@ -101,8 +101,13 @@ All parameters with `*` can be enabled for any boundary by adding the name, e.g.
 ### `constraint_damping`
 * `damping`: Damping factor for reducing divergence variable $\psi$.  Factor $\lambda$ in [Dedner et al.]().
 
+## `<inverter>`
+* `type`: `kastaun`, `onedw`, or `none`.  The `kastaun` inverter implements the scheme from [Kastaun et al.](https://arxiv.org/abs/2005.01821), which is extremely robust and guarantees convergence to a reasonable set of primitive variables under a broad set of circumstances. `onedw` implements the $1D_W$ scheme from [Noble et al.](https://arxiv.org/abs/astro-ph/0512420).  If the `kastaun` implementation is too slow or (God forbid) unreliable, the interested user might consider implementing the robust Newton-Raphson solver of [Cai et al.](https://arxiv.org/abs/2404.05531).  If running a suitably non-relativistic problem, skipping inversion by specifying `none` may speed up execution a bit.
+* `err_tol`: recovery error tolerance. Default: `1e-12` for `kastaun`, `1e-8` for `onedw`.
+* `iter_max`: maximum number of iterations before the solve is marked as failed.  Default: `25` for `kastaun`, `8` for `onedw`.
+
 ## `<floors>`
-All floors in KHARMA are disabled by default, except `gamma_max` which defaults to 50, as a maximum <= 50 is assumed .  Suitable floors for torus runs can be found in the examples.
+All floors in KHARMA are disabled by default, except `gamma_max` which defaults to 50, as a maximum <= 50 is assumed in the source a few times for performance.  Suitable floor "prescriptions" for torus runs can be found in the examples, and depend highly on the algorithm being used, especially the primitive variable recovery (see last section).
 * `disable_floors`: disable all floor applications.  Useful for tests, or simple simulations which will not clump or evacuate regions.
 * `frame`: `drift`, `normal`, `fluid`, `mixed_fluid_normal` aka `mixed`, or `mixed_fluid_drift`.  The rest frame in which new floor material is injected.  Applies to floors on density $\rho$ and internal energy $u$.  The `drift` frame 
 * `rho_min_geom`: geometrically falling minimum on $\rho$.  Value represents the floor at $1 r_g$.  Floor is scaled as $r^{-3/2}$ unless `use_r_char` is set, when it is scaled by $r^{-2} * 1/(1 + r/r_{char})$ (uncommon). Generally set low for tori, `1e-5` or `1e-6`
