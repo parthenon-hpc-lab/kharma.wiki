@@ -22,69 +22,85 @@ Copying a lot of data to and from the GPU can be slow, but KHARMA always avoids 
 
 ## Example host-side function
 
-Let's look at an example function, `Flux::AddGeoSource` from `kharma/flux/flux.cpp`.  This function adds the source term on the RHS of the GRMHD equations.  In most HARM implementations, this is done as a single step alongside the calculation of the flux divergence at zone faces.  However, to maintain flexibility in KHARMA, we use a Parthenon function to update the zone centers (`Update::FluxDivergence`), and then apply the source term afterward in `Flux::AddGeoSource`.  The function is a simple application of a single function to each zone, making it an ideal starting case to explain the basic conventions involved in building a Kokkos kernel in KHARMA.
+Let's look at an example function, `Flux::AddGeoSource` from `kharma/flux/flux.cpp`.  This function adds the source term on the RHS of the GRMHD equations, $\sqrt{-g} T_\lambda^\kappa \Gamma^\lambda_{\nu \kappa}$.  In most HARM implementations, this is done as a single step alongside the calculation of the flux divergence at zone faces.  However, to maintain flexibility in KHARMA, we use a Parthenon function to update the zone centers (`Update::FluxDivergence`), and then apply the source term afterward (`Flux::AddGeoSource`).  The function is a simple application of a single function to each zone, making it an ideal starting case to explain the basic conventions involved in building a Kokkos kernel in KHARMA.
 
-Don't worry about all of the names here just yet.  We'll return to this function and describe the Parthenon pieces (`TaskStatus`, `MeshData`, etc) later on.
+Don't worry about all of the names here just yet.  We'll return to this function and describe the pieces unique to Parthenon (`TaskStatus`, `MeshData`, etc) [later on](https://github.com/AFD-Illinois/kharma/wiki/Parthenon#example-function).
 
 ```cpp
-TaskStatus GRMHD::AddSource(MeshData<Real> *md, MeshData<Real> *mdudt)
+void Flux::AddGeoSource(MeshData<Real> *md, MeshData<Real> *mdudt, IndexDomain domain)
 {
-    FLAG("Adding GRMHD source");
     // Pointers
     auto pmesh = md->GetMeshPointer();
-    auto pmb0 = md->GetBlockData(0)->GetBlockPointer();
+    auto pmb0  = md->GetBlockData(0)->GetBlockPointer();
+    auto pkgs = pmb0->packages;
     // Options
-    const Real gam = pmb0->packages.Get("GRMHD")->Param<Real>("gamma");
+    const auto& pars = pkgs.Get("GRMHD")->AllParams();
+    const Real gam   = pars.Get<Real>("gamma");
+
+    // All connection coefficients are zero in Cartesian Minkowski space
+    // TODO do we know this fully in init?
+    if (pmb0->coords.coords.is_cart_minkowski()) return;
 
     // Pack variables
     PackIndexMap prims_map, cons_map;
-    auto P = GRMHD::PackMHDPrims(md, prims_map);
-    auto dUdt = GRMHD::PackMHDCons(mdudt, cons_map);
-    const VarMap m_u(cons_map, true), m_p(prims_map, false);
+    auto P    = md->PackVariables(std::vector<MetadataFlag>{Metadata::GetUserFlag("Primitive")}, prims_map);
+    auto dUdt = mdudt->PackVariables(std::vector<MetadataFlag>{Metadata::Conserved}, cons_map);
+    const VarMap m_p(prims_map, false), m_u(cons_map, true);
+
+    // EMHD params
+    const EMHD::EMHD_parameters& emhd_params = EMHD::GetEMHDParameters(pmb0->packages);
+    
     // Get sizes
-    IndexDomain domain = IndexDomain::interior;
-    auto ib = md->GetBoundsI(domain);
-    auto jb = md->GetBoundsJ(domain);
-    auto kb = md->GetBoundsK(domain);
+    IndexRange3 bd = KDomain::GetRange(md, domain);
     auto block = IndexRange{0, P.GetDim(5)-1};
 
-    const auto& G = dUdt.coords;
+    pmb0->par_for("tmunu_source", block.s, block.e, bd.ks, bd.ke, bd.js, bd.je, bd.is, bd.ie,
+        KOKKOS_LAMBDA (const int& b, const int &k, const int &j, const int &i) {
+            const auto& G = dUdt.GetCoords(b);
+            FourVectors D;
+            GRMHD::calc_4vecs(G, P(b), m_p, k, j, i, Loci::center, D);
+            // Call Flux::calc_tensor which will in turn call the right calc_tensor based on the number of primitives
+            Real Tmu[GR_DIM]    = {0};
+            Real new_du[GR_DIM] = {0};
+            for (int mu = 0; mu < GR_DIM; ++mu) {
+                Flux::calc_tensor(P(b), m_p, D, emhd_params, gam, k, j, i, mu, Tmu);
+                for (int nu = 0; nu < GR_DIM; ++nu) {
+                    // Contract mhd stress tensor with connection, and multiply by metric determinant
+                    for (int lam = 0; lam < GR_DIM; ++lam) {
+                        new_du[lam] += Tmu[nu] * G.gdet_conn(j, i, nu, lam, mu);
+                    }
+                }
+            }
 
-    pmb0->par_for("grmhd_source", block.s, block.e, kb.s, kb.e, jb.s, jb.e, ib.s, ib.e,
-        KOKKOS_LAMBDA_MESH_3D {
-            // Then calculate and add the GRMHD source term
-            FourVectors Dtmp;
-            GRMHD::calc_4vecs(G(b), P(b), m_p, k, j, i, Loci::center, Dtmp);
-            GRMHD::add_source(G(b), P(b), m_p, Dtmp, gam, k, j, i, dUdt(b), m_u);
+            dUdt(b, m_u.UU, k, j, i)           += new_du[0];
+            VLOOP dUdt(b, m_u.U1 + v, k, j, i) += new_du[1 + v];
         }
     );
-
-    FLAG("Added");
-    return TaskStatus::complete;
 }
-
 ```
 
-The big thing here is the call `pmb0->par_for()`, which maps to the Kokkos function `Kokkos::parallel_for()`.  Parthenon wraps it as a part of the class `MeshBlockData`, so that each meshblock can be given a different "stream" -- a limited way to run functions on different blocks in parallel on the GPU, which is occasionally useful but isn't being used here.  Let's unpack the call a bit.
+The thing we'll focus on here is the call `pmb0->par_for()`, which is a wrapper around the Kokkos function `Kokkos::parallel_for()`.  Let's unpack it a bit.
 
 ### Name
-The first argument is a string, `"grmhd_source"`, which simply names the function.  Kokkos and Parthenon allow naming both functions and arrays, which is surprisingly useful as profiling and error messages can include these names.  Generally, KHARMA uses snake_case descriptive names mirroring the enclosing function (e.g. `"grmhd_source"` for `GRMHD::AddSource`).  Since many functions have more than one kernel, these names cannot necessarily be 1:1 with function names.  Also note that while it will not produce a compiler error to name two functions with the same string, it is incredibly confusing and messes with profiling code, so please be careful copy/pasting Kokkos kernel calls.
+The first argument is a string, `"grmhd_source"`, which simply names the function.  Kokkos and Parthenon allow naming both functions and arrays (`View`s), which is surprisingly useful: profiling and error messages can include these names.  Generally, KHARMA uses snake_case descriptive names mirroring the enclosing function (e.g. `"grmhd_source"` for `GRMHD::AddSource`).  Since many functions have more than one kernel, these names cannot necessarily be 1:1 with function names.  Also note that while it will not produce a compiler error to name two functions with the same string, it is incredibly confusing and messes with profiling code, so please be careful copy/pasting Kokkos kernel calls!
 
 ### Bounds
-Next, the call includes some even number of integers, representing the desired index bounds.  These are *inclusive* -- that is, serially the last index of this call would map to the construction `for(int i=ib.s; i <= ib.e; ++i)`.  As Parthenon arrays are zero-indexed with inclusive bounds, a full-array loop for size N1 would look like `for(int i=0; i <= N1-1; ++i)`.  This will require some adjustment from people used to c conventions based around `<`, but a standard had to be chosen, and this was it.
+Next, the call includes some even number of integers, representing the desired index bounds.  These are *inclusive* -- that is, serially the last index of this call would map to the construction `for(int i=b.is; i <= b.ie; ++i)`.  As Parthenon arrays are zero-indexed with inclusive bounds, a full-array loop for size N1 would look like `for(int i=0; i <= N1-1; ++i)`.  This will require some adjustment from people used to C conventions based around `<`, but a standard had to be chosen, and this was it.
 
 ### Function
-The next argument is a lambda function, consisting of a *signature* (`KOKKOS_LAMBDA_MESH_3D`) and a *body* (everything between curly braces).  In KHARMA, we name the various possible function signatures using descriptive macros defined near the end of `decs.hpp`, and I'd recommend consulting that file quickly to get a sense of the naming conventions for indices[^1].  Generally, the last three indices are ordered `N3`, `N2`, `N1` over the mesh as the indices `k`, `j`, `i` respectively.  Primitives or variables are indexed with `p`, vectors are indexed with `mu`, and `MeshBlock`s inside a `MeshBlockPack` are indexed with `b` (more on these later).  In this case, we want a loop over the entire MeshData in 3D (this reduces automatically in 1D and 2D, which just set `kb.s == kb.e` and `jb.s == jb.e` respectively).  This gives us a function with 4 indices: `b`, `k`, `j`, `i`.
+The next argument is a lambda function, consisting of a *signature* (`KOKKOS_LAMBDA(const int& b, const int &k, const int &j, const int &i)`) and a *body* (everything between the curly braces)[^1].  Generally, the last three indices are ordered `N3`, `N2`, `N1` over the mesh as the indices `k`, `j`, `i` respectively.  Primitives or variables are indexed with `p`, 4-vectors are indexed with `mu`, and `MeshBlock`s inside a `MeshBlockPack` are indexed with `b`.  In this case, we want a loop over the entire MeshData in 3D (this reduces automatically in 1D and 2D, which just set `bd.ks = bd.ke = 0` and `bd.js = bd.je = 0` respectively).  This gives us a function of 4 indices: `b`, `k`, `j`, `i`.
 
-Following the declaration is the lambda function body, which can make use of any variables from the enclosing function, as long as the names are valid -- that is, in order to use the coordinate object `G` inside the *lambda* function, it must first be defined in the *enclosing* function.  This admittedly leads to a lot of boilerplate, and makes it very important to keep to standard naming schemes for variables! That is, if we remember always to call the coordinates `G`, primitives `P`, and so on, and KHARMA will stay much more readable.  This will be referred to as "pulling out" names, as generally it consists of defining standard names for pieces of the fluid state variable passed to each function in KHARMA.  Luckily, for similar operations you can copy/paste existing "preamble" code and generally have the variables you need.  Don't worry about the types used here (or the extensive use of `auto`[^2]) just yet -- these are all pieces of Parthenon, which I'll describe in the following section.
+Following the declaration is the lambda function body, which can make use of any variables from the enclosing function, as long as the names are valid -- that is, in order to use the coordinate object `G` inside the *lambda* function, it must first be defined in the *enclosing* function.  This admittedly leads to a lot of boilerplate, and makes it very important to keep to standard naming schemes for variables! That is, if we remember always to call the coordinates `G`, primitives `P`, and so on, and KHARMA will stay much more readable.  This will be referred to as "pulling out" names, as generally it consists of defining standard names for pieces of the fluid state variable passed to each function in KHARMA.  Luckily, for similar operations you can copy/paste the existing boilerplate code from a similar function, and tune it to the variables you need.  Don't worry about the types used here (or the extensive use of `auto`[^2]) just yet -- these are all pieces of Parthenon, which I'll describe in the following section.
 
-Finally, note that function calls inside the lambda are in `snake_case`.  These calls can only be made to special functions defined in KHARMA's headers.  More on the overall structure here later, but you should remember that anything you're calling inside lambda functions (that is, on the device) should be in `snake_case`, and anything you're calling outside, on the host, should be in `CamelCase`.  A full list of such KHARMA-specific conventions can be found on the wiki [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions).
+TODO: `View` accesses, assignments
+
+Finally, note that function calls inside the lambda are in `snake_case`.  These calls can only be made to special functions defined in KHARMA's headers.  More on the overall structure here later, but you should remember that anything you're calling inside lambda functions (that is, on the device) should be in `snake_case`, and anything you're calling outside, on the host, should be in `CamelCase`.  This is a convention specific to KHARMA -- a full list of those can be found on the wiki [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions).
 
 ### Reductions
-Finally, I should mention another feature, though it's not present in this function: Kokkos calls can also perform reductions (e.g. sum, max, etc).  These are indicated by calling `pmb->par_reduce()` instead of `par_for`, and adding a Kokkos reduction (e.g. Kokkos::Sum) as the last argument.  The lambda function macros for these operations end in `_REDUCE` and add an argument `local_result`, to which the lambda should assign values which fit the reduction.  This is simpler than it seems: an example can be found in the function `CheckNaN` in `debug.cpp`, and a more advanced example in `GRMHD::EstimateTimestep` in `grmhd/grmhd.cpp`.
+Finally, I should mention another feature, though it's not present in this function: Kokkos calls can also perform reductions (e.g. sum, max, etc).  These are indicated by calling `pmb->par_reduce()` instead of `par_for`, and adding a Kokkos reduction (e.g. Kokkos::Sum) as the last argument.  The lambda function macros for these operations end in `_REDUCE` and add an argument `local_result`, to which the lambda should assign values which fit the reduction.  This is simpler than it seems: an example can be found in `GRMHD::EstimateTimestep` in `grmhd/grmhd.cpp`.
 
 ***
-[^1]: For anyone curious, the bare `KOKKOS_LAMBDA` macro used in these definitions now maps to a standard C++ capture-by-value lambda, `[=]`.  There's nothing magic in these definitions, just syntactic sugar to avoid me typing `const` another 400+ times.
+[^1]: For anyone curious, the `KOKKOS_LAMBDA` macro currently just maps to a standard C++ capture-by-value lambda, `[=]`.  The macro is used for forward- and backward-compatibility.
 
 [^2]: The use of `auto` for all of these definitions ensures that KHARMA can accommodate name and structure changes to Parthenon's types more easily, as long as new types share the same usage conventions (e.g. `operator()`) as old types.
 
