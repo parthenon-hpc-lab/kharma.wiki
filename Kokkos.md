@@ -4,7 +4,7 @@
 
 "Adapting the implementation" is naturally complex -- it involves abstracting operations, so that the programmer no longer determines things like the layout of arrays in memory, or the particular ordering of loops.  Instead, these things (along with the syntax transformations for e.g. CUDA vs OpenMP) are handled by Kokkos, through the use of C++ templates.
 
-If this sounds hacky, that's because ultimately it is.  Kokkos stretches even an already-powerful language like C++ to its limit, and benefits from the newer C++ standards (C++14 for now in KHARMA, but ultimately C++17 or 20).  Ultimately the point is to hide all that complexity: Kokkos lets you write what you *want* to happen, then uses C++ templates to transform that request into the details of what *actually* happens.  Generally, when compiling KHARMA, if you get long, winding errors involving templates, they are issues with how you are using Kokkos.
+If this sounds hacky, that's because ultimately it is.  Kokkos stretches even an already-powerful language like C++ to its limit, and benefits from the newer C++ standards (C++17 in KHARMA, and additionally from C++20).  Ultimately the point is to hide all that complexity: Kokkos lets you write what you *want* to happen, then uses C++ templates to transform that request into the details of what *actually* happens.  Generally, when compiling KHARMA, if you get long, winding errors involving templates, they are issues with how you are using Kokkos.
 
 Luckily the portion of the Kokkos API that we use is very simple, so there are a limited number of potential errors we'll cover at the end of this article.  Generally, if you keep good hygiene about how you are calling loops, your code should end up with a structure very similar to a standard C for loop, with the advantage that it will be able to compile efficiently for any architecture.
 
@@ -14,11 +14,15 @@ The major caveat to the above statement, and the most confusing part of working 
 
 The great feature of lambda functions, for us, is their ability to "capture" names from the enclosing space.  That is, if I define a variable `gam` inside my (host-side, enclosing) function, I can use it both in the function code (which runs on the CPU or "host"), and in the lambda code (which might be running on the GPU, or "device").  This happens *without* ever explicitly indicating that I want it to be moved to the GPU!  This comes as a relief to veterans of OpenMP offloading, OpenACC, and CUDA, which require very explicit indications of what should happen to enclosing variables when a parallel section begins.
 
-If you're thinking "isn't it slow to copy things to the device before every kernel?" You're not wrong! We try to keep the copying to a minimum with a variety of techniques I'll save for more advanced Kokkos lessons later on.  Importantly, any data in Kokkos `View`s, which replace arrays in KHARMA, will *not* get copied -- only the occasional incidental number or parameter.
+Copying a lot of data to and from the GPU can be slow, but KHARMA always avoids copying large, grid-based data.  Only individual scalars and small structs are ever copied, directly, with all the important data left resident on the GPU at all times, in the form of Kokkos's multidimensional arrays, `View`s.
+
+## Views
+
+`View` objects are host-side handles for device-side N-dimensional arrays.  They are both a way of organizing device memory (by providing a function `()` to access a buffer like an N-dimensional array in e.g. `numpy`) and a way of managing memory (in that they are reference-counted, and deallocate the attached GPU memory when destroyed).  There are host-side `View` objects as well, but KHARMA does not make much use of them.  Generally, `View`s in KHARMA can only be accessed on the device.  However, as long as you access them only within `par_for` or `par_reduce` loops, you should be able to forget you're using anything more complex than a `numpy` `NDArray` object.  Full documentation on `View`s is [here](https://github.com/kokkos/kokkos/wiki/Kokkos%3A%3AView).
 
 ## Example host-side function
 
-Let's look at an example function, `GRMHD::AddSource` from `grmhd/source.cpp`.  This function adds the source term on the RHS of the GRMHD equations.  In most HARM implementations, this is done as a single step alongside the calculation of the flux divergence at zone faces.  However, to maintain flexibility in KHARMA, we use a Parthenon function to update the zone centers (`Update::FluxDivergence`), and then apply the source term afterward in `GRMHD::AddSource`.  The function is a simple application of a single function to each zone, making it an ideal starting case to explain the basic conventions involved in building a Kokkos kernel in KHARMA.
+Let's look at an example function, `Flux::AddGeoSource` from `kharma/flux/flux.cpp`.  This function adds the source term on the RHS of the GRMHD equations.  In most HARM implementations, this is done as a single step alongside the calculation of the flux divergence at zone faces.  However, to maintain flexibility in KHARMA, we use a Parthenon function to update the zone centers (`Update::FluxDivergence`), and then apply the source term afterward in `Flux::AddGeoSource`.  The function is a simple application of a single function to each zone, making it an ideal starting case to explain the basic conventions involved in building a Kokkos kernel in KHARMA.
 
 Don't worry about all of the names here just yet.  We'll return to this function and describe the Parthenon pieces (`TaskStatus`, `MeshData`, etc) later on.
 
@@ -141,9 +145,6 @@ The macros DLOOPN are defined in `decs.h`, and loop variables `mu`, `nu`, `lam`,
 
 ***
 [^3]: In this case, I've manually inlined the call to `mhd_calc` to save a few operations, so the effect is a bit less dramatic.  Comparing e.g. `grmhd/mhd_functions.hpp` vs `phys.c` should give a clearer picture of the translations (un)necessary here.
-
-## Views
-`View` objects are host-side handles for device-side N-dimensional arrays.  They are both a way of organizing device memory (by providing a function `()` to access a buffer like an N-dimensional array in e.g. `numpy`) and a way of supervising memory (in that they are reference-counted, and deallocate the attached memory when destroyed).  Ideally when using views, as long as you access them only within `par_for` or `par_reduce` loops, you should be able to forget you're using anything more complex than a `numpy` `NDArray` object.  Full documentation on `View`s is [here](https://github.com/kokkos/kokkos/wiki/Kokkos%3A%3AView).
 
 ## Tutorials
 For more advanced Kokkos usage, there is a set of tutorials at the [kokkos-tutorials](https://github.com/kokkos/kokkos-tutorials) GitHub page, working through Kokkos features in a more studied and comprehensive way than I can do here.
