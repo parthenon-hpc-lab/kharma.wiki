@@ -67,6 +67,7 @@ void Flux::AddGeoSource(MeshData<Real> *md, MeshData<Real> *mdudt, IndexDomain d
     const Real gam   = pars.Get<Real>("gamma");
 
     // All connection coefficients are zero in Cartesian Minkowski space
+    // TODO do we know this fully in init?
     if (pmb0->coords.coords.is_cart_minkowski()) return;
 
     // Pack variables
@@ -79,12 +80,10 @@ void Flux::AddGeoSource(MeshData<Real> *md, MeshData<Real> *mdudt, IndexDomain d
     const EMHD::EMHD_parameters& emhd_params = EMHD::GetEMHDParameters(pmb0->packages);
     
     // Get sizes
-    auto ib = md->GetBoundsI(domain);
-    auto jb = md->GetBoundsJ(domain);
-    auto kb = md->GetBoundsK(domain);
+    IndexRange3 b = KDomain::GetRange(md, domain);
     auto block = IndexRange{0, P.GetDim(5)-1};
 
-    pmb0->par_for("tmunu_source", block.s, block.e, kb.s, kb.e, jb.s, jb.e, ib.s, ib.e,
+    pmb0->par_for("tmunu_source", block.s, block.e, b.ks, b.ke, b.js, b.je, b.is, b.ie,
         KOKKOS_LAMBDA (const int& b, const int &k, const int &j, const int &i) {
             const auto& G = dUdt.GetCoords(b);
             FourVectors D;
@@ -124,9 +123,11 @@ This function adds the geometric source term in the GRMHD equations, $\sqrt{-g} 
 ### `VariablePack`s
 * In order to access the variables in a `MeshBlockData` or `MeshData` object, we generate a "pack." When packing variables from `MeshBlockData` objects, the resulting arrays are of the form `P(p, k, j, i)` indexed by *variable* `p`, followed by zone indices.  Packs over `MeshData` objects are `P(b, p, k, j, i)` by *block*, then variable, then zones[^1].
 * Each `VariablePack` generates a `VarMap` indicating which integer index corresponds to which packed variable.  In cases like this source term, when we need to add different terms to different variables, this map is important and must be accessible inside our device function later on.  The `VarMap` is just a struct with an `int8` member for every major variable in KHARMA, where we can assign each variable's index to its member.
-* The Parthenon IndexRange object is just a struct of two integers, beginning and end.  Note *again* that the end is *inclusive*, as [described](https://github.com/AFD-Illinois/kharma/wiki/Kokkos#bounds).  The `MeshData` and `MeshBlockData` objects both carry boundary information. This info is consistent across all `MeshData` because regardless of refinement level, each block is required to be the same shape.
 * A `GRCoordinates` object is carried with each `MeshBlock` and packed into each `VariablePack`.  When we're running a kernel over multiple meshblocks, as in this example, we can pull our particular block's coordinates out of the `VariablePack`.
 
+### `IndexRange`s
+* The Parthenon IndexRange object is just a struct of two integers, beginning and end.  Note *again* that the end is *inclusive*, as [described](https://github.com/AFD-Illinois/kharma/wiki/Kokkos#bounds).  The `MeshData` and `MeshBlockData` objects both carry boundary information. This info is consistent across all `MeshData` because regardless of refinement level, each block is required to be the same shape.
+* The `IndexRange3` object is (currently) KHARMA-exclusive -- it's just a struct with six members defining three ranges.  The functions in the `KDomain` namespace (see `kharma/domain.hpp`) provide an easy way to flexibly get different ranges.  For example, the interior with a one-zone halo is `GetRange(md, IndexDomain::interior, -1, 1)`, or the interior range of a face-centered field (one index greater in the face direction) is `GetRange(md, IndexDomain::interior, F1)`, etc, etc.  `GetRange` will never return an index outside the array, or a nonzero index in a trivial dimension.
 
 ***
 [^1]: You may also see a block indexed separately, `q = P(b); q(p, k, j, i)`, as in this example where `P(b)` is passed as an argument to a function expecting to index into a single `MeshBlock` of data.
