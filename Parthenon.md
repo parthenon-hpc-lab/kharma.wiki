@@ -53,7 +53,7 @@ Mostly, when writing new code for KHARMA, you won't be dealing with the overall 
 
 ## Example function
 
-Here is `Flux::AddGeoSource` from KHARMA 2024.8, defined in `kharma/flux/flux.cpp`:
+Here is `Flux::AddGeoSource` from KHARMA 2024.8, defined in `kharma/flux/flux.cpp`, which you may recognize from the Kokkos [example](https://github.com/AFD-Illinois/kharma/wiki/Kokkos#example-host-side-function):
 
 ```cpp
 void Flux::AddGeoSource(MeshData<Real> *md, MeshData<Real> *mdudt, IndexDomain domain)
