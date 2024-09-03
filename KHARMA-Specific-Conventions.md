@@ -31,11 +31,11 @@ Good flagging also helps in profiling KHARMA!  If you suspect a region is expens
 Currently, there is very little distinction between `Real`, `GReal` and straight `double` variables in KHARMA -- all map to `double` type when it is compiled. However, in the future, when running on consumer GPUs for example, it may become advantageous to define `Real` as `float` instead, in order to perform most fluid operations in single-precision.  This would almost certainly be with the exception of the magnetic field, and certainly with the exception of the geometry variables and timestep -- hence using separate `GReal` and `double` declarations for these.  The distinction is not tested now, and needn't be kept perfectly yet.
 
 ## Variables and Flags
-KHARMA splits the usual set of 8 primitive variables for GRMHD into four Parthenon fields: scalars "rho" and "u", and 3-vectors "uvec" and "B".  Primitive versions are prefixed with "prims.", and conserved with "cons.".  Choosing fields with the flag "HD" will select the first three, and "MHD" will select all four.  Wrappers for packing HD and MHD variables are available as `GRMHD::PackHDPrims`, `GRMHD::PackMHDCons`, etc, overloaded to work with MeshBlockData and MeshData objects. 
+KHARMA splits the usual set of 8 primitive variables for GRMHD into four Parthenon fields: scalars "rho" and "u", and 3-vectors "uvec" and "B".  Primitive versions are prefixed with "prims.", and conserved with "cons.".  Choosing fields with the flag "HD" will select the first three, and "MHD" will select all four.  Examples of packing any given subset of variables are available by looking around in the code.
 
-Variables which must be exchanged during startup, but not at each step are given a label `"StartupOnly"`.  The only current example is the solve operation for cleaning the B field when resizing a simulation.
+Variables which must be exchanged during startup, but not at each step are given a label `"StartupOnly"`.  This flag is applied to all variables associated with cleaning up the magnetic field when resizing a simulation, when they are not needed after the initial cleanup operation.
 
-Each variable declared within a package will also be tagged with the package name, e.g. `"Flux"` for everything within the `Flux` package.  A few additional user variables are added in specific packages, and each is generally only used within its own package.
+Each variable declared within a package will also be flagged with the package name, e.g. `"Flux"` for everything within the `Flux` package.  A few additional user flags are added in specific packages, and each is generally only used within its own package.  Feel free to add more user flags. 
 
 ### Adding Fluid Variables
 
@@ -44,7 +44,7 @@ New variables which should be advected by KHARMA should be marked with the Metad
 Note that when adding variables, you'll also need to add conversion functions `UtoP` and `prim_to_flux`; the former a host-side function registered by your package as a callback, the latter a device-side function added manually to `Flux::prim_to_flux` so it can be called in `GetFlux` on the reconstructed primitive values at zone faces.
 
 ## `GetFlux`
-`GetFlux`, in the file `get_flux.hpp`, performs reconstruction on the primitive variables, converts the values at faces to conserved variables, and applies the LLF or HLLE Riemann solver to calculate the fluxes through faces of all conserved variables.  It does all this in just a few kernels, which account together for about 60% of KHARMA's runtime (in the absence of other performance issues).
+`GetFlux`, in the file `get_flux.hpp`, performs reconstruction on the primitive variables, converts the values at faces to conserved variables, and applies the LLF or HLLE Riemann solver to calculate the fluxes through faces of all conserved variables.  It does all this in just a few kernels, which account together for about 60% of KHARMA's runtime (when evolving explicit ideal MHD in the absence of other performance issues).
 
 It is defined in a header, despite being a host function, because it is a template on the direction to reconstruct (1,2,3) and reconstruction scheme (e.g. WENO5, linear).  This makes the reconstruction and direction options `constexpr` within the function, which avoids large kernels full of branching `if` statements -- instead, different kernels are generated for each direction and reconstruction combo.
 
