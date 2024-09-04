@@ -48,7 +48,9 @@ Output files are split first by mesh block ID, then vector index if present, the
 * The [`pyharm`](https://github.com/AFD-Illinois/pyharm) package provides reading, calculation, and plotting tools.  These are well-developed for single-level simulations (anything without SMR/AMR) but lack the features
 * The [development branch](https://github.com/AFD-Illinois/pyharm/tree/dev) of `pyharm` can experimentally use `yt` for full AMR support.  So far, this is only really useful for directly plotting primitive variables (e.g., $\rho$).  Support for a broader array of variables is planned, but this will require some work to define the metric and other GR quantities as `yt` variables.
 
-## Restarting
+Parthenon also has [documentation](https://parthenon-hpc-lab.github.io/parthenon/develop/src/outputs.html) on generating and handling output files.  Note that some solutions there are not yet supported in KHARMA.
+
+## Restarting Simulations
 
 In addition to the analysis outputs, most long-running problems will output "restart" or "checkpoint" files.  These are named similarly to the science outputs, with the pattern `problem_name.out1.NNNNN.rhdf` (note the changed file extension as well as the output number).
 
