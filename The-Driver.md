@@ -3,7 +3,7 @@ The `Driver` object/package is responsible for coordinating the rest of the code
 The `KHARMADriver` class inherits from Parthenon's `MultiStageDriver` class, with each sub-step creating a different `TaskCollection` of everything that must be done in that stage (that is, two task lists are built and then run in second-order schemes like `vl2` or `rk2`). We now discuss the algorithms available in KHARMA:
 
 # KHARMA Step
-This is the default mode, used for most ideal GRMHD simulations. Unlike MHD, GRMHD must keep two forms of the variables: the conserved variables, and a set of "primitive" variables representing more tangible things like the density and velocity.  To evolve the fluid, the code must:
+This is the default mode, used for most ideal GRMHD simulations. Like most hydro schemes, our GRMHD scheme must keep two forms of the variables: the conserved variables, and a set of "primitive" variables representing more tangible things like the density and velocity.  Unlike most Newtonian hydro schemes, recovering the primitive variables from the conserved variables requires a numerical solve.  The presence of this solve (and the fact that it can fail to converge) introduces considerable complexity to the scheme.  To evolve the fluid, the code must:
 1. Calculate the fluxes of conserved variables through each face of each cell, based on the values of primitive variables at each zone's center (`KHARMADriver::AddFluxCalculations`)
 2. Apply any fixes to fluxes (e.g., for the magnetic field) (`Packages::FixFlux`, calling `pkg->FixFlux`)
     1. Send/receive any flux corrections for SMR/AMR grids, calculate and synchronize EMF values if using Face-CT
