@@ -6,13 +6,13 @@ The `KHARMADriver` class inherits from Parthenon's `MultiStageDriver` class, wit
 This is the default mode, used for most ideal GRMHD simulations. Unlike MHD, GRMHD must keep two forms of the variables: the conserved variables, and a set of "primitive" variables representing more tangible things like the density and velocity.  To evolve the fluid, the code must:
 1. Calculate the fluxes of conserved variables through each face of each cell, based on the values of primitive variables at each zone's center (`KHARMADriver::AddFluxCalculations`)
 2. Apply any fixes to fluxes (e.g., for the magnetic field) (`Packages::FixFlux`, calling `pkg->FixFlux`)
-2a. Send/receive any flux corrections for SMR/AMR grids, calculate and synchronize EMF values if using Face-CT.
+    1. Send/receive any flux corrections for SMR/AMR grids, calculate and synchronize EMF values if using Face-CT
 3. Update conserved variables using their prior values the divergence of conserved fluxes (`KHARMADriver::FluxDivergence`)
-3a. Apply any source terms (e.g., the geometric term in GRMHD) (`Packages::AddSource`, calling `pkg->AddSource`)
+    1. Apply any source terms (e.g., the geometric term in GRMHD) (`Packages::AddSource`, calling `pkg->AddSource`)
 4. Exchange ghost zones: currently all conserved variables are exchanged, as well as the previous step's values of the fluid primitive variables ($\rho$, $u$, $u^i$).  The latter are exchanged to provide a consistent starting value when solving for the new primitive variables in the next step. (A similar effect could be achieved synchronizing just the 1D solution variable, but this is not yet implemented -- in limited testing, MPI bandwidth is not a primary speed concern). (`KHARMADriver::AddBoundarySync`)
 5. Recover primitive variables (`Packages::MeshUtoP`)
-5a. Apply any stability limits (floors) (`Packages::MeshApplyFloors`)
-5b. Fix any errors in recovering the primitives, re-apply floors to fixed zones (`Inverter::MeshFixUtoP`)
+    1. Apply any stability limits (floors) (`Packages::MeshApplyFloors`)
+    2. Fix any errors in recovering the primitives, re-apply floors to fixed zones (`Inverter::MeshFixUtoP`)
 6. Apply the domain boundaries, e.g. outflow boundaries at radial boundaries, reflecting or transmitting boundaries at polar boundaries. (`parthenon::ApplyBoundaryConditionsOnCoarseOrFineMD`)
 7. Apply any source terms (KEL), or calculate outputs (jcon) which use the primitive variables (`Packages::MeshApplyPrimSource`)
 
