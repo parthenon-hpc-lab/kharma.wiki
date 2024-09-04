@@ -16,7 +16,9 @@ This is the default mode, used for most ideal GRMHD simulations. Unlike MHD, GRM
 6. Apply the domain boundaries, e.g. outflow boundaries at radial boundaries, reflecting or transmitting boundaries at polar boundaries. (`parthenon::ApplyBoundaryConditionsOnCoarseOrFineMD`)
 7. Apply any source terms (KEL), or calculate outputs (jcon) which use the primitive variables (`Packages::MeshApplyPrimSource`)
 
-The prevalence of `Mesh` in naming the latter half of the step is also historical -- this is in contrast to `Block` forms of functions, which were run on a single block at a time.  Now that KHARMA uses `MeshData` objects throughout, it calls exclusively `Mesh` versions of functions. A few `MeshX` functions just iterate through blocks calling `BlockX` versions; this is gradually being cleaned up.
+The final `TaskRegion` is an additional boundary sync that is executed only if `two_sync` is enabled in the `GRMHD` package. This is a safeguard to ensure the ghost zone primitives are identical to their physical counterpart, a strategy similar to the one employed in [iharm3d](https://github.com/AFD-Illinois/iharm3d).  When running with Flux-CT (cell-centered) magnetic fields, this strict similarity is necessary to keep the magnetic field divergence small.  However, with Face-CT the divergence is kept regardless of what happens in ghost zones, so this second sync is only necessary if you want to keep binary-similar results between different meshblock breakdowns (results are always binary-similar between runs on the same mesh, and this is a regression test in KHARMA).
+
+The prevalence of `Mesh` in naming the latter half of the step is also historical -- this is in contrast to `Block` forms of functions, which were run on a single block at a time.  Now that KHARMA uses `MeshData` objects throughout, it calls exclusively `Mesh` versions of functions. A few `MeshX` functions just iterate through blocks calling `BlockX` versions; this is gradually being cleaned up, as running kernels over all blocks in a `MeshData` object is generally faster than running block-by-block.
 
 The comments in the code itself are also worth a read in understanding KHARMA's algorithm and top-level organization.  They attempt to run through both the reasoning and purpose of each call, and the mechanics of creating and adding to a `TaskCollection`.
 
@@ -50,7 +52,7 @@ This is followed by an asynchronous region that,
 4. Has a global PtoU call to ensure conserved vars and primitives are in sync.
 5. Computes time step.
 
-The final `TaskRegion` is an additional boundary sync that is executed only if `two_sync` is enabled in the `GRMHD` package. This is a safeguard to ensure the ghost zone primitives are identical to their physical counterpart, a strategy similar to the one employed in [iharm3d](https://github.com/AFD-Illinois/iharm3d).
+Like the `KHARMA` step, the `ImEx` step has a second synchronization -- it is likely unnecessary in the same circumstances.
 
 # Simple Step
 The simple step is mostly for testing and experimentation.  Like the ImEx step, it treats primitive variables as fundamental.  However, it rips out all pieces not essential to doing basic GRMHD: it supports only cell-centered magnetic fields, no SMR/AMR, and no extra physics or source terms.  It's probably the closest algorithm to `iharm3D`/`iharm2D`, for direct testing.
