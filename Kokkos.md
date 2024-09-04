@@ -90,14 +90,20 @@ Next, the call includes some even number of integers, representing the desired i
 ### Function
 The next argument is a lambda function, consisting of a *signature* (`KOKKOS_LAMBDA(const int& b, const int &k, const int &j, const int &i)`) and a *body* (everything between the curly braces)[^1].  Generally, the last three indices are ordered `N3`, `N2`, `N1` over the mesh as the indices `k`, `j`, `i` respectively.  Primitives or variables are indexed with `p`, 4-vectors are indexed with `mu`, and `MeshBlock`s inside a `MeshBlockPack` are indexed with `b`.  In this case, we want a loop over the entire MeshData in 3D (this reduces automatically in 1D and 2D, which just set `bd.ks = bd.ke = 0` and `bd.js = bd.je = 0` respectively).  This gives us a function of 4 indices: `b`, `k`, `j`, `i`.
 
-Following the declaration is the lambda function body, which can make use of any variables from the enclosing function, as long as the names are valid -- that is, in order to use the coordinate object `G` inside the *lambda* function, it must first be defined in the *enclosing* function.  This admittedly leads to a lot of boilerplate, and makes it very important to keep to standard naming schemes for variables! That is, if we remember always to call the coordinates `G`, primitives `P`, and so on, and KHARMA will stay much more readable.  This will be referred to as "pulling out" names, as generally it consists of defining standard names for pieces of the fluid state variable passed to each function in KHARMA.  Luckily, for similar operations you can copy/paste the existing boilerplate code from a similar function, and tune it to the variables you need.  Don't worry about the types used here (or the extensive use of `auto`[^2]) just yet -- these are all pieces of Parthenon, which I'll describe in the following section.
+Following the declaration is the lambda function body, which can make use of any variables from the enclosing function, as long as the names are valid -- that is, in order to use the coordinate object `G` inside the *lambda* function, it must first be defined in the *enclosing* function.  This admittedly leads to a lot of boilerplate, and makes it very important to keep to standard naming schemes for variables! That is, if we remember always to call the coordinates `G`, primitives `P`, and so on, and KHARMA will stay much more readable.  This will be referred to as "pulling out" names, as generally it consists of defining standard names for pieces of the fluid state variable passed to each function in KHARMA.  Luckily, for similar operations you can copy/paste the existing boilerplate code from a similar function, and tune it to the variables you need.  Don't worry about the types used here (or the extensive use of `auto`[^2]) just yet -- these are all pieces of Parthenon, described [here](https://github.com/AFD-Illinois/kharma/wiki/Parthenon).
 
-TODO: `View` accesses, assignments
+The obejcts `P` and `dUdt` are Kokkos `View`s (technically, Parthenon `VariablePack<Real>` objects, which are `View`s of `View`s.  They can be accessed and even assigned like an N-dimensional version of the traditional array, albeit using `()` instead of `[]`.  Generally, KHARMA (and Parthenon) uses 4- or 5-dimensional `View`s/`Pack`s: 3 spatial dimensions at the right, another out front indicating which variable of a pack is being accessed, and sometimes a preceding index for which mesh block is being treated, when a kernel is written to treat every block on an MPI rank.  More on this in the [Parthenon](https://github.com/AFD-Illinois/kharma/wiki/Parthenon) section.
+
+NB: most `View`s in KHARMA *cannot be accessed outside of kernels*, and *arrays declared outside cannot be accessed inside*.  This is one of the most common causes of non-portable code: when compiled for CPU, accessing `View`s and arrays anywhere works fine, but this won't hold true for GPU code.  This most often comes up when passing a lot of values from the host to the device.  Generally, we want to avoid copying a lot of data to/from the GPU for speed.  However, if you need to copy a whole array, you can either:
+1. Declare a new `View` and fill it using device code instead of on the host,
+2. Fill a `View` on the host and `DeepCopy` it to the device, or
+3. Pass the values individually, or in a `struct` rather than an array.
+Generally, we use (1) when possible, or (3) if the array isn't large.  There are some places (2) is not avoidable: sometimes at initialization (see `kharma/prob/resize_restart.cpp`) or with arrays of unknown size (see `CountFlags` in `kharma/reductions/reductions.cpp`).
 
 Finally, note that function calls inside the lambda are in `snake_case`.  These calls can only be made to special functions defined in KHARMA's headers.  More on the overall structure here later, but you should remember that anything you're calling inside lambda functions (that is, on the device) should be in `snake_case`, and anything you're calling outside, on the host, should be in `CamelCase`.  This is a convention specific to KHARMA -- a full list of those can be found on the wiki [here](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions).
 
 ### Reductions
-Finally, I should mention another feature, though it's not present in this function: Kokkos calls can also perform reductions (e.g. sum, max, etc).  These are indicated by calling `pmb->par_reduce()` instead of `par_for`, and adding a Kokkos reduction (e.g. Kokkos::Sum) as the last argument.  The lambda function macros for these operations end in `_REDUCE` and add an argument `local_result`, to which the lambda should assign values which fit the reduction.  This is simpler than it seems: an example can be found in `GRMHD::EstimateTimestep` in `grmhd/grmhd.cpp`.
+I should also mention another feature, though it's not present in this function: Kokkos calls can also perform reductions (e.g. sum, max, etc).  These are indicated by calling `pmb->par_reduce()` instead of `par_for`, and adding a Kokkos reduction (e.g. Kokkos::Sum) as the last argument.  The lambda function macros for these operations end in `_REDUCE` and add an argument `local_result`, to which the lambda should assign values which fit the reduction.  This is simpler than it seems: an example can be found in `GRMHD::EstimateTimestep` in `grmhd/grmhd.cpp`.
 
 ***
 [^1]: For anyone curious, the `KOKKOS_LAMBDA` macro currently just maps to a standard C++ capture-by-value lambda, `[=]`.  The macro is used for forward- and backward-compatibility.
@@ -106,61 +112,55 @@ Finally, I should mention another feature, though it's not present in this funct
 
 ## Example device-side function
 
-While there is a lot of complexity in `GRMHD::AddSource`, it doesn't, you know, actually add the source term.  It exists purely to efficiently map the function `GRMHD::add_source` to every element of a whole mesh.  This is common in KHARMA, as it separates the boilerplate C++ code from the more C-like physics implementations.  For completeness, I'll go over how a device-side function is implemented in KHARMA, including both the parts dealing with Kokkos generally, and the pieces specific to KHARMA.
+While there is a lot of complexity in enclosing functions, sometimes we want to define an operation we can compose into anything else we need to do, and re-use between many different kernels and loop types.  Thus the device-side function.  This example is `GRMHD::calc_4vecs`, which determines the contravariant magnetic field and velocity 4-vectors $b^\mu$, $u^\mu$ and their covariant versions based on the primitive variables (see [Gammie et al.](https://arxiv.org/abs/astro-ph/0301509) for the definitions).
 
 ```cpp
-KOKKOS_INLINE_FUNCTION void add_source(const GRCoordinates &G, const VariablePack<Real>& P, const VarMap& m_p, const FourVectors& D,
-                      const Real& gam, const int& k, const int& j, const int& i,
-                      const VariablePack<Real>& dUdt, const VarMap& m_u)
+KOKKOS_INLINE_FUNCTION void calc_4vecs(const GRCoordinates& G, const VariablePack<Real>& P, const VarMap& m,
+                                      const int& k, const int& j, const int& i, const Loci loc, FourVectors& D)
 {
-    // Get stuff we don't want to recalculate every loop iteration
-    // This is basically a manual version of GRMHD::calc_tensor but saves recalculating e.g. dot(bcon, bcov) 4 times
-    Real pgas = (gam - 1) * P(m_p.UU, k, j, i);
-    Real bsq = dot(D.bcon, D.bcov);
-    Real eta = pgas + P(m_p.RHO, k, j, i) + P(m_p.UU, k, j, i) + bsq;
-    Real ptot = pgas + 0.5 * bsq;
+    const Real gamma = lorentz_calc(G, P, m, k, j, i, loc);
+    const Real alpha = 1. / m::sqrt(-G.gcon(loc, j, i, 0, 0));
 
-    // Contract mhd stress tensor with connection, and multiply by metric determinant
-    Real new_du[GR_DIM] = {0};
-    DLOOP2 {
-        Real Tmunu = (eta * D.ucon[mu] * D.ucov[nu] +
-                      ptot * (mu == nu) -
-                      D.bcon[mu] * D.bcov[nu]);
+    D.ucon[0] = gamma / alpha;
+    VLOOP D.ucon[v+1] = P(m.U1 + v, k, j, i) - gamma * alpha * G.gcon(loc, j, i, 0, v+1);
 
-        for (int lam = 0; lam < GR_DIM; ++lam)
-            new_du[lam] += Tmunu * G.conn(j, i, nu, lam, mu);
+    G.lower(D.ucon, D.ucov, k, j, i, loc);
+
+    if (m.B1 >= 0) {
+        D.bcon[0] = 0;
+        VLOOP D.bcon[0]  += P(m.B1 + v, k, j, i) * D.ucov[v+1];
+        VLOOP D.bcon[v+1] = (P(m.B1 + v, k, j, i) + D.bcon[0] * D.ucon[v+1]) / D.ucon[0];
+
+        G.lower(D.bcon, D.bcov, k, j, i, loc);
+    } else {
+        DLOOP1 D.bcon[mu] = D.bcov[mu] = 0.;
     }
-
-    dUdt(m_u.UU, k, j, i) += new_du[0] * G.gdet(Loci::center, j, i);
-    VLOOP dUdt(m_u.U1 + v, k, j, i) += new_du[1 + v] * G.gdet(Loci::center, j, i);
 }
 ```
 
 Since this function doesn't rely on too much from Parthenon, we can describe it more or less in its entirety using what you already know.  If you want to follow along with the physics, Tmunu corresponds to the MHD stress-energy tensor given for example in Gammie et al. (2003) eqn. (11), and the function overall computes the source term at the end of eqn. (4).
 
 ### Declaration
-We start with the declaration: `KOKKOS_INLINE_FUNCTION void fname()`. The macro is defined by Kokkos, and ensures that this function is compiled/defined for both the host and device.  When compiling for CUDA, this means declaring the function "__host__ __device__", and of course also "inline".  All such functions in KHARMA are declared in header files, to provide the best opportunity for compiler optimizations and inlining.  *Generally* in KHARMA, we never use functions declared `KOKKOS_INLINE` on the host side, but it is possible to do so.
+We start with the declaration: `KOKKOS_INLINE_FUNCTION void fname()`. The macro is defined by Kokkos, and ensures that this function is compiled/defined for both the host and device.  When compiling for CUDA, this means declaring the function "`__host__ __device__`", and of course also `inline`.  All such functions in KHARMA are declared in header files, to provide the best opportunity for compiler optimizations and inlining.  *Generally* in KHARMA, we almost never use functions declared `KOKKOS_INLINE` on the host side, but it is possible to do so.
 
 Other options for this declaration:
 * `KOKKOS_FUNCTION` which removes the `inline` keyword, allowing the function to be called between object files on the device side.  This is generally not recommended.  
 * `KOKKOS_FORCEINLINE_FUNCTION`, which adds the appropriate compiler tags to force inlining of the following function.  May be necessary in places for performance.
+As of recent versions of Kokkos, there are also declarations for member functions of objects, which previously have been very hard to make work.  These are worth a look if you are writing new classes which need to operate on device for some reason.
 
 ### Arguments
-I'll provide some further detail on the arguments as we get into KHARMA specifics later on, but for now, notice there are three main kinds of arguments:
-1. `VariablePack` objects.  These act like the 4D arrays `U`,`P` from `iharm3D` -- the first index indicates a variable, the latter three a zone in the mesh.  However, they are constructed on the fly by calls like `PackMHDPrims` you might have seen in the host-side function above.  They are indexed with `(p, k, j, i)`, which you can think of as an equivalent of `[p][k][j][i]` for Kokkos arrays: the function call syntax allows the memory layout to be flexible (and allows bounds-checking in debug builds!).
-2. `VarMap` structs.  The `VarMap` is a KHARMA-specific struct for indexing where all the variables in a `VariablePack` actually ended up -- that is, it's a collection of indices just like the macros `RHO`,`UU`, etc in `iharm3D`.  Except in KHARMA these indices have to be variables, because packs are constructed on the fly.  As you can glean from the function definitions, the members of `VarMap` have their old, macro-style names.  You can find the full list of possible names in the file `types.hpp`.  Note that any variable not present in the pack will have index -1.
-3. `FourVectors` structs.  Struct, 4 arrays 4 elements long, `ucon`, `ucov`, `bcon`, `bcov` representing what you'd expect.
+You'll better understand all the names after reading about [Parthenon](https://github.com/AFD-Illinois/kharma/wiki/Parthenon), but for now, notice there are three main kinds of arguments:
+1. `GRCoordinates` object.  `G` provides cell locations, connection coefficients, and the covariant and contravariant metric `gcov`/`gcon` (as well as the metric determinant and other neat coordinate tools and info).  As seen in the example, `gcon` is indexed by cell location, indices `j` and `i` corresponding to X2/X1 location (the metric is assumed symmetric in X3/$\phi$), and lastly the particular element of the 4x4 array.  KHARMA currently stores all 16 values at each `i`, `j` zone despite the redundancy -- even if this is changed in the future, the interface will not be affected.
+2. `VariablePack` object.  This is basically Kokkos `View`, as described above, and behaves like an array.  While these are templated on the type used in the pack, you will only ever see `VariablePack<Real>` (see the [convention](https://github.com/AFD-Illinois/kharma/wiki/KHARMA-Specific-Conventions#real-vs-greal-vs-double)). 
+3. `VarMap` structs.  The `VarMap` is a KHARMA-specific struct for recording the starting index of each variable inside a `VariablePack` -- that is, it's a collection of indices just like the macros `RHO`,`UU`, etc in `iharm3D`.  Except, since packs are constructed on the fly, these indices can change from pack to pack.  The `VarMap` of primitive variables is traditionally called `m_p` and of conserved variables `m_u`.  The naming convention for variables dates from the macros found in earlier versions of HARM: `RHO`, `UU`, `U1`, `U2`, `U3`, `B1`, `B2`, `B3`.  Preserving continuity with these versions, the same names are used for the conserved variables -- even though, for example, `m_u.UU` is actually $T^0_0$, the total stress-energy tensor component, not just internal energy.  Plenty more variables need indexes when additional physics is enabled: you can find the full list of possible names in the file `types.hpp`.  Any variable not present in the pack will have index -1, so we can check whether a variable is present in a given pack by testing that the index is >= 0.
+4. `FourVectors` struct.  Consists of 4 arrays 4 elements long, `ucon`, `ucov`, `bcon`, `bcov`, representing what you'd expect.
 
-The remaining arguments are the specific heat ratio `gam` and the zone `k`,`j`,`i` on which to operate.
+The remaining arguments are the the zone number `k`,`j`,`i` on which to operate (indexed within the current mesh block), and the particular zone location where the calculation is taking place (usually the zone center, sometimes the zone face when computing fluxes).
 
 ### Implementation
-The main thing to note (hopefully) is that the implementation of device-side functions looks pretty similar to the C-based functions in e.g. `iharm3D` or `iharm2d_v4`[^3].  Except for the translation `[]`->`()`, `RHO`->`m_p.RHO`, `NDIM`->`GR_DIM`, etc., the operations remain the same as in those codes.
+The main thing to note (hopefully) is that the implementation of device-side functions looks pretty similar to the C-based functions in e.g. `iharm3D` or `iharm2d_v4`.  Except for the translation `[]`->`()`, `RHO`->`m_p.RHO`, `NDIM`->`GR_DIM`, etc., the operations remain the same as in those codes.
 
-The macros DLOOPN are defined in `decs.h`, and loop variables `mu`, `nu`, `lam`, `kap` through indices 0-3, in that order. `VLOOP` does the same for indices 0-2 on index `v` (in addition to adhering to the usual convention of Greek indices for 4-vectors and Latin for 3-vectors, I've tried to indicate 3-vector loops with "V" and 4-vector loops with "D" where possible).
-
-
-***
-[^3]: In this case, I've manually inlined the call to `mhd_calc` to save a few operations, so the effect is a bit less dramatic.  Comparing e.g. `grmhd/mhd_functions.hpp` vs `phys.c` should give a clearer picture of the translations (un)necessary here.
+The macros DLOOPN are defined in `decs.h`, and loop variables `mu`, `nu`, `lam`, `kap` through indices 0-3, in that order. `VLOOP` does the same for indices 0-2 on index `v`.  `G.lower()` is just a convenience function for contracting with the covariant metric.
 
 ## Tutorials
 For more advanced Kokkos usage, there is a set of tutorials at the [kokkos-tutorials](https://github.com/kokkos/kokkos-tutorials) GitHub page, working through Kokkos features in a more studied and comprehensive way than I can do here.
