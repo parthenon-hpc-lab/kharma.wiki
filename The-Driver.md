@@ -1,8 +1,23 @@
-The `Driver` object/package is responsible for constructing the list of tasks that are to be performed each (sub-)step. This means that if there is an operation that is to be executed every step, it has to be called from the driver in some way or another; either it is explicitly added to a `TaskCollection` made by the driver, or it can be a ``callback'' registered by a package, e.g. `pkg->BlockUtoP`, which will be called whenever KHARMA needs the primitive variables as a function of the conserved variables. The `driver` class contains a public function `Execute` that is called from `main`. In KHARMA, we currently have a single `KHARMADriver` class, which implements three different algorithms - a default step, an `ImEx` step, and a `Simple` step for testing.  One type of step is chosen in any given simulation, based on the parameter `driver/type` provided at runtime.
+The `Driver` object/package is responsible for constructing the list of tasks that are to be performed each (sub-)step. This means that if there is an operation that is to be executed every step, it has to be called from the driver in some way or another; either it is explicitly added to a `TaskCollection` made by the driver, or it can be a ``callback'' registered by a package, e.g. `pkg->BlockUtoP`, which will be called whenever KHARMA needs the primitive variables as a function of the conserved variables. The `driver` class contains a public function `Execute` that is called from `main`. In KHARMA, we currently have a single `KHARMADriver` class, which implements three different algorithms - a default `KHARMA` step, an `ImEx` step, and a `Simple` step for testing.  One type of step is chosen in any given simulation, based on the parameter `driver/type` provided at runtime. Colloquially, the different steps are still referred to as "drivers" -- this is a holdover from when they were each different `Driver` subclasses.
 
-The `KHARMADriver` class inherits from Parthenon's `MultiStageDriver` class, with each step creating a different `TaskCollection`, corresponding to a single **sub-step** (i.e., the task list is called twice in a second-order scheme like `vl2` or `rk2`). We now discuss the algorithms available in KHARMA:
+TODO package+object combo, weird
+
+The `KHARMADriver` class inherits from Parthenon's `MultiStageDriver` class, with each step creating a different `TaskCollection`, corresponding to a single *sub-step* (i.e., the task list is called twice in a second-order scheme like `vl2` or `rk2`). We now discuss the algorithms available in KHARMA:
 
 # KHARMA Step
+This is the default mode, used for most ideal GRMHD simulations. Unlike MHD, GRMHD must keep two forms of the variables: the conserved variables, and a set of "primitive" variables representing more tangible things like the density and velocity (primitive variables are also smoother and ).  To evolve the fluid, the code must:
+1. Reconstruct the right- and left-going components at zone faces, given the primitive variables
+2. Calculate the fluxes of conserved quantities through the faces
+2a. Apply any fixes to fluxes (e.g., for the magnetic field)
+3. Update conserved variables using their prior values the divergence of conserved fluxes
+3a. Apply any source terms (e.g., the geometric term in GRMHD)
+(Exchange ghost zones)
+4. Recover primitive variables
+4a. Apply any stability limits (floors)
+4b. Fix any errors in recovering the primitives, re-apply floors to fixed zones
+5. Apply any source terms (KEL), or calculate outputs (jcon) which use the primitive variables
+
+This is before any synchronization between different blocks, etc, etc.
 
 # ImEx Step
 
@@ -36,3 +51,6 @@ This is followed by an asynchronous region that,
 5. Computes time step.
 
 The final `TaskRegion` is an additional boundary sync that is executed only if `two_sync` is enabled in the `GRMHD` package. This is a safeguard to ensure the ghost zone primitives are identical to their physical counterpart, a strategy similar to the one employed in [iharm3d](https://github.com/AFD-Illinois/iharm3d).
+
+# Simple Step
+The simple step is 
