@@ -37,7 +37,56 @@ User flags may be added with `Metadata::AddUserFlag("FlagName")` and retrieved w
 
 Each package can additionally register functions to be called at certain points during each step, e.g. to add a source term, update fluxes before they are applied, etc, etc.  These callbacks are intended to be the primary way most packages operate, rather than adding code to the different Driver functions explicitly.
 
-The full list of available functions with descriptions is available in `kharma/packages.hpp`, and the specific calls can be checked in `kharma/driver/kharma_step.cpp` and `kharma/driver/imex_step.cpp`. (TODO include it here as well).
+The callbacks available are:
+```
+        // PHYSICS
+        // Recovery of primitive variables from conserved.
+        // These can be host-side functions because they are not called from GetFlux()
+        // rather, they are called on zone center values once per step only.
+        std::function<void(MeshBlockData<Real>*, IndexDomain, bool)> BlockUtoP = nullptr;
+        std::function<void(MeshData<Real>*, IndexDomain, bool)> MeshUtoP = nullptr;
+        // Allow applying UtoP only/separately for boundary domains after sync/prolong/restrict ops
+        // All packages with independent variables should register this for AMR
+        std::function<void(MeshBlockData<Real>*, IndexDomain, bool)> BoundaryUtoP = nullptr;
+        // On domain boundaries, however, we sometimes need to respect the primitive variables.
+        // Currently only the GRMHD primitives (rho, u, uvec) do this
+        std::function<void(MeshBlockData<Real>*, IndexDomain, bool)> DomainBoundaryPtoU = nullptr;
+
+        // Going the other way, however, is handled by Flux::{Block,Mesh}PtoU.
+        // All PtoU implementations are device-side (called prim_to_flux),
+        // so we do not need something like
+        //std::function<void(MeshBlockData<Real>*, IndexDomain, bool)> BlockPtoU = nullptr;
+
+        // Source term to add to the conserved variables during each step
+        std::function<void(MeshData<Real>*, MeshData<Real>*, IndexDomain)> AddSource = nullptr;
+
+        // Source term to apply to primitive variables, needed for some problems in order
+        // to control dissipation (Hubble, turbulence).
+        // Must be applied over entire domain!
+        std::function<void(MeshBlockData<Real>*)> BlockApplyPrimSource = nullptr;
+
+        // Apply any fixes after the initial fluxes are calculated
+        std::function<void(MeshData<Real>*)> FixFlux = nullptr;
+
+        // Apply any floors or limiters specific to the package (that is, on the package's variables)
+        std::function<void(MeshBlockData<Real>*, IndexDomain)> BlockApplyFloors = nullptr;
+        std::function<void(MeshData<Real>*, IndexDomain)> MeshApplyFloors = nullptr;
+
+        // CONVENIENCE
+        // Anything to be done before each step begins -- currently just updating global "in_loop"
+        std::function<void(Mesh*, ParameterInput*, const SimTime&)> PreStepWork = nullptr;
+        // Anything to be done after every step is fully complete -- usually reductions or preservation of variables
+        // Note that most diagnostics should go in "PostStepDiagnosticsMesh" instead
+        std::function<void(Mesh*, ParameterInput*, const SimTime&)> PostStepWork = nullptr;
+
+        // Anything to be done just before any outputs (dump files, restarts, history files) are made
+        // Usually for filling output-only variables
+        // TODO Add MeshUserWorkBeforeOutput to Parthenon
+        std::function<void(MeshBlock*, ParameterInput*)> BlockUserWorkBeforeOutput = nullptr;
+
+        // Anything at the very end of simulation. Cleanup, summaries, outputs if you're brave
+        std::function<void(Mesh*, ParameterInput*, const SimTime&)> PostExecute = nullptr;
+```
 
 # KHARMA Packages
 
