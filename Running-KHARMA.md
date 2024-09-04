@@ -1,6 +1,6 @@
 To run a particular problem with KHARMA, you can usually simply invoke `kharma.host` for CPU compiles, and `kharma.cuda` for Nvidia GPUs.  The problem initialization and parameters are specified in a `.par` file:
 ```bash
-$ ./kharma.host -i pars/orszag_tang.par
+$ ./kharma.host -i pars/tests/orszag_tang.par
 ```
 KHARMA benefits from certain runtime environment variables controlling CPU pinning and occupancy, which can be handled by the wrapper `run.sh`, described below.
 
@@ -8,15 +8,15 @@ Note that some MPI libraries may require that `kharma.{host,cuda}` be run with `
 
 All the parameters specifying a simulation are provided by a single input "deck" in the `.par` file.  Sample input files corresponding to standard tests and astrophysical systems are included in `pars/`.  The same KHARMA binary can run any `.par` file, regardless of spacetime geometry, problem initialization, etc.
 
-KHARMA will attempt to guess many parameters if they are not specified, e.g. boundary conditions and coordinate sizes for simulations in spherical polar coordinates, or interior boundary locations for black hole simulations based on keeping 5 zones inside the event horizon.  Most of the core inferences are done in the function `FixParameters` in `kharma.cpp`, and most of the default values are specified in the `Initialize` functions of their respective packages, e.g. in `grmhd/grmhd.cpp`.
+KHARMA will attempt to guess many parameters if they are not specified, e.g. boundary conditions and coordinate sizes for simulations in spherical polar coordinates, or interior boundary locations for black hole simulations based on keeping 5 zones inside the event horizon.  Most of the core inferences are done in the function `FixParameters` in `kharma.cpp`, and most of the default values are specified in the `Initialize()` functions of their respective packages, e.g. in `grmhd/grmhd.cpp`.
 
-Any parameter can be overridden from the command line, useful for scripting scaling tests, regression tests, etc.  Simply pass the full parameter path and value, e.g., `parthenon/output0/dt=1` to change the parameter `dt` in block `<parthenon/output0>` to `1.0`.  These overrides must be passed after the initial parameter file argument.  For example, to turn on verbose console output:
+Any parameter can be overridden from the command line, which is useful when scripting, or to tweak something when continuing a simulation.  Simply pass the full parameter path and value, e.g., `parthenon/output0/dt=1` to change the parameter `dt` in block `<parthenon/output0>` to `1.0`.  These overrides must be passed after the initial parameter file or restart file argument.  For example, to turn on verbose console output:
 ```bash
 $ ./kharma.host -i pars/orszag_tang.par debug/verbose=1
 ```
 Parameters should *not* be preceded with the usual dashes or other flag characters.
 
-Parthenon will warn (but not crash) if a new parameter is specified from the command line which is not present in the parameter file.  Parameters which are unused or unknown to Parthenon or KHARMA will be silently ignored.
+Parthenon will warn (but not crash) if a new parameter is specified from the command line which is not present in the parameter file.  Parameters which are unused or unknown to Parthenon or KHARMA will be *silently ignored*, which is a common cause of issues.  Double-check your parameter spelling!
 
 ## `run.sh`
 
@@ -31,7 +31,7 @@ In addition to parsing the machine file for defaults, `run.sh` allows a few comm
 
 Additionally, the `MPI_EXE`, `MPI_NUM_PROCS`, and `MPI_EXTRA_ARGS` environment variables are respected, if present.
 
-Yes, the parsing in `run.sh` is extremely delicate.  An overhaul of `make.sh` and `run.sh` parameters is long overdue...
+The parsing in `run.sh` is extremely delicate; this is a known issue.  An overhaul of `make.sh` and `run.sh` parameters is long overdue...
 
 ## Tracing and Profiling
 
@@ -45,7 +45,8 @@ Nearly all problems will write out the state of the simulation every once in a w
 
 Output files are split first by mesh block ID, then vector index if present, then by cell in `k`, `j`, `i` order.  Since data is split by block, reading the file for e.g. plotting, analysis, etc. means either treating every meshblock separately, or mapping their contents onto a single global mesh.  Since these operations are tedious to reimplement, I recommend copying or using existing solutions:
 * Parthenon provides a small python package, [parthenon_tools](https://github.com/parthenon-hpc-lab/parthenon/tree/develop/scripts/python/packages/parthenon_tools), designed to read these output files and produce a few basic plots.
-* For reading KHARMA output specifically, the [pyharm](https://github.com/AFD-Illinois/pyharm) package provides reading, calculation, and plotting tools.
+* The [`pyharm`](https://github.com/AFD-Illinois/pyharm) package provides reading, calculation, and plotting tools.  These are well-developed for single-level simulations (anything without SMR/AMR) but lack the features
+* The [development branch](https://github.com/AFD-Illinois/pyharm/tree/dev) of `pyharm` can experimentally use `yt` for full AMR support.  So far, this is only really useful for directly plotting primitive variables (e.g., $\rho$).  Support for a broader array of variables is planned, but this will require some work to define the metric and other GR quantities as `yt` variables.
 
 ## Restarting
 
@@ -57,6 +58,6 @@ $ ./kharma.cuda -r torus.out1.00200.rhdf
 ```
 All of the original problem parameters are saved to `.rhdf` files, and Parthenon will read them automatically when restarting a simulation, so you needn't specify a parameter file in addition to a restart file.
 
-Parameters can be overridden when restarting, using exactly the same syntax as when running a new problem.  Needless to say, be very careful with this, as there are no guardrails or parameter checks in place to prevent silly parameter changes. Many parameters are used only during problem initialization, so changes will produce no effect.  Others will produce gibberish, and some, like the mesh size, will 
+Parameters can be overridden when restarting, using exactly the same syntax as when running a new problem.  Needless to say, be very careful with this, as there are no guardrails or parameter checks in place to prevent silly parameter changes. Many parameters are used only during problem initialization, so changes will produce no effect.  Other changes will produce gibberish, and some, like the mesh size, will just crash the code.
 
 If you know what you are doing and want to override many parameters at once, the command line is a tedious and ephemeral way to do so.  Starting in KHARMA 2024.8 you can specify both `-r <name>.rhdf` and then `-i <name>.par`.  All parameters present in the latter will override settings in the former, and any new settings will be added as well.  This is most commonly used to restart a plain GRMHD simulation with additional physics enabled.
