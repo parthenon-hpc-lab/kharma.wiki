@@ -1,6 +1,8 @@
 KHARMA has a large number of runtime parameters, which configure everything about its operation from physical theory to problem setup to debugging output.
 
-Parameters are divided into blocks of related options.  An individual parameter on the command line is denoted `block/parameter_name=value` e.g. to change the simulation end time, `parthenon/time/tlim=100000` or whatever.  Nearly all blocks are optional, with the exception of the `<parthenon/x>` blocks, `<GRMHD>`, and `<coordinates>`.  Defaults are listed only when they seem relevant.  Most booleans default to `false`.
+Parameters are divided into blocks of related options.  An individual parameter on the command line is denoted `block/parameter_name=value` e.g. to change the simulation end time, `parthenon/time/tlim=100000` or whatever.  Nearly all blocks are optional, with the exception of the `<parthenon/x>` blocks, `<GRMHD>`, and `<coordinates>`.  Defaults are listed only when they are relevant, and often depend on other parameters -- enable `archive_parameters` if you're unsure what is being set.  Most booleans default to `false`.
+
+Note that this list is still incomplete.  Parameters for the semi-implicit/EMHD code is listed in [packages](https://github.com/AFD-Illinois/kharma/wiki/Packages).  Initialization parameters change often, and are best determined by example parameter files in `pars/` and the source code of each problem.  Full documentation of the Parthenon parameters is [here](https://parthenon-hpc-lab.github.io/parthenon/develop/src/inputs.html) but may run ahead of the Parthenon version used in KHARMA. 
 
 ## `<parthenon/job>`
 Any block beginning `parthenon/` consists of global options, generally implemented by Parthenon and not KHARMA.  The full list of Parthenon parameters is in the Parthenon [documentation](https://parthenon-hpc-lab.github.io/parthenon/develop/src/inputs.html).
@@ -36,8 +38,9 @@ These parameters detail the coordinate transformation between "native" coordinat
 * `lin_frac`, `smoothness`: parameters for `wks`
 
 ## `<parthenon/time>`
-Time steps and limits.  Note KHARMA does *not* support all of the time-stepping options listed in Parthenon's documentation, as most were added very recently.  Instead, it supports:
-* `tlim`: simulation time limit
+Time steps and limits, integrator parameters.  Note KHARMA does *not* support all of the time-stepping options listed in Parthenon's documentation, as most were added very recently.  Instead, it supports:
+* `integrator`: `rk2`, `vl2`, or `rk1`. Time-integration scheme to use.  KHARMA defaults to the `rk2` integrator unless semi-implicit integration is enabled, which case it uses the predictor-corrector step, `vl2`.  `rk3` and `rk4` integrators are [available](https://parthenon-hpc-lab.github.io/parthenon/develop/src/integrators.html#lowstorageintegrator) and function correctly, but will not converge at any better than 2nd order.
+* `tlim`: simulation time limit.
 * `nlim`: maximum number of steps.  `0` is valid, `-1` sets an unlimited number of steps.
 * `use_dt_light`: Use the light-crossing time as the timestep for safety, rather than computing it from signal speeds. Leads to much shorter timesteps early in a simulation, slightly shorter timesteps throughout.
 * `start_dt_light`: Use the light-crossing time as the first timestep, but the signal speed thereafter.
