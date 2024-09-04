@@ -89,6 +89,7 @@ The callbacks available are:
         // Anything at the very end of simulation. Cleanup, summaries, outputs if you're brave
         std::function<void(Mesh*, ParameterInput*, const SimTime&)> PostExecute = nullptr;
 ```
+KHARMA's packages can also register any of the callbacks used by generic Parthenon `StateDescriptor` (a.k.a. package) objects.  The full `StateDescriptor` documentation is [here](https://parthenon-hpc-lab.github.io/parthenon/develop/src/interface/state.html#statedescriptor).
 
 # KHARMA's Structure
 KHARMA's structure is maybe best summarized with the dependency structure of its many packages:
