@@ -90,19 +90,53 @@ The callbacks available are:
         std::function<void(Mesh*, ParameterInput*, const SimTime&)> PostExecute = nullptr;
 ```
 
-# KHARMA Packages
+# KHARMA's Structure
+KHARMA's structure is maybe best summarized with the dependency structure of its many packages:
 
-## Globals
+![kharma_diagram](https://github.com/user-attachments/assets/759f1ef5-a537-48e8-b80d-1aea6d713370)
 
-## GRMHD
+Most packages are fairly small, so we detail the layers of this structure together.  A few large packages make large changes/additions to the algorithm and deserve individual documentation, covered in the next section.
 
-## B field
+## Core
+The core level consists of mostly convenience features, parameters, and common datatypes -- anything common to the whole code, which could be used in any other package.  Among these only `Globals`, `Reductions`, and `Boundaries` are formal packages.
 
-## Floors
+The `Package` core module/namespace defines the standard interface for packages in KHARMA, which adds features to the Parthenon definition for convenience.  KHARMA provides several new callbacks for its packages, structured around common points in a GRMHD update step; e.g., for adding source terms, operator-split physics, or conversions between primitive and conserved variables.
 
-## Current
+Other core modules house common data structures and code for easily calculating index ranges, as well as code for performing reductions among MPI ranks, used for diagnostics and summary statistics by several different packages.  The core modules also include a `Globals` package, which provides more universal access to a couple of useful variables, such as the current simulation time and state (initializing vs. stepping).
 
-## Electrons
+Finally, the core includes a differential-geometry-aware coordinates object, `GRCoordinates`, which takes the place of Parthenon's built-in coordinates. A new `GRCoordinates` object is created automatically with each `MeshBlock`, providing data for locations within that block.  In addition to cell locations in the code's coordinates, as provided by Parthenon, `GRCoordinates` introduces the concept of a coordinate transformation between the code's coordinates (in which zones are evenly spaced) and a system of "embedding" coordinates representing the basic coordinates for the spacetime (e.g. Spherical Kerr-Schild).  The `GRCoordinates` object also carries caches of expensive-to-calculate quantities such as the metric and connection coefficients.
+
+## Solvers
+The next level of abstraction implements reconstruction schemes, Riemann solvers (in the `Flux` package), and semi-implicit stepping (in the `Implicit` package).  Together, these are intended to form a framework for solving any hyperbolic system in curved spacetime via finite volumes, allowing for the same code to be shared between different schemes with or without magnetic fields, viscous effects, radiative feedback, etc.
+
+This separation is imperfect still, as the Riemann solver requires determining sound speeds and states of conserved variables from primitive variables, both of which are theory-dependent but must live in the same kernels as the Riemann solve itself, to maintain performance.  However, the distinction is enough that KHARMA supports a few theories (hydrodynamics, magnetohydrodynamics, and extended MHD) in a relatively natural way with a minimum of code duplication.
+
+The `Flux` package also handles correcting any fluxes which will lead to floor hits or primitive recovery failures (i.e., first-order flux corrections).
+
+The implicit solver is written to be general, allowing any variables marked with the tag `Metadata::Implicit`, to be evolved semi-implicitly.  Any time-dependent source terms acting on the new variable must still be added manually, however.  The implicit solver is described in detail below.
+
+## Physics
+The `GRMHD` package handles updating the primitive hydrodynamic fluid variables associated with a HARM scheme -- density, internal energy density, and velocity.  It does not evolve the magnetic field components, however.  Thus, while it optionally uses a magnetic field to compute conserved variables like stress-energy tensor (and the signal speeds, etc), it is agnostic to the magnetic field transport scheme, and supports several different transports implemented in different packages.
+
+When evolving the GRMHD variables explicitly, the `Inverter` package handles the numerical inversion of conserved to primitive fluid quantities (when evolved implicitly, the variable inversion is done automatically by the nonlinear solver).  As they share substantial structure and code, this package implements both of the available primitive variable recovery schemes, which can be selected at runtime.
+
+The `Floors` package, implementing various density and internal energy floors and injection frames, as well as a number of variable limits, also lives alongside/within the GRMHD algorithm.
+
+## Extras
+There are a few additional packages which enhance the main GRMHD package.  Generally, these implement any additional physics beyond evolving the core GRHD variables: electron temperatures, dissipative effects, and so on.
+
+These packages also include the magnetic field transports, solutions for evolving the magnetic field while preserving low divergence.  KHARMA supports several different magnetic field transport schemes, but modern simulations generally use the face-centered constrained transport scheme unless another package is required for backward compatibility, testing, or speed.
+
+## Glue
+Time-stepping is orchestrated by the `Driver`, which constructs a list of tasks constituting a single simulation sub-step.  KHARMA implements three different time-steps, described in [The Driver](https://github.com/AFD-Illinois/kharma/wiki/The-Driver).
+
+Fluid initialization code can also take advantage of any package: different problems can require or make optional whatever fields make sense in context.  Where there is a common, standard initialization which makes sense (i.e. a nominal "cold" value for electron temperatures which will be heated to equilibrium by the fluid) this is applied if the package is loaded but the field is not otherwise initialized.  Initialization routines which require fields not enabled by the user generate errors.
+
+Since different magnetic field transports preserve different representations of the magnetic field divergence, initialization of the magnetic field is dependent on what field transport will be used, and thus is handled separately from problem initialization.  Where problems require a specific magnetic field configuration, they can set parameters for this later initialization, so as not to have to implement two magnetic field initializations per problem.
+
+While it contains quite a few different modules, KHARMA is not (yet) a terribly complicated code overall -- the figure lays out almost all of the code modules and internal dependencies.  Freed from implementing the extensive bookkeeping of mesh refinement or specialized syntax of device code, KHARMA consists almost exclusively of physics-related code, which makes up 3 of the 4 main layers.
+
+# Important Packages
 
 ## Implicit
 
