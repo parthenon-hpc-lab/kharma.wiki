@@ -14,7 +14,7 @@ Parthenon is a framework, meaning that it controls the flow of the KHARMA execut
 
 ## Drivers
 
-A Driver represents a fundamental capability of the code, and nearly all Parthenon codes define just one.  KHARMA is not (any longer) an exception, defining just a single `KHARMADriver` (`kharma_driver.cpp`).  What are colloquially still referred to as "drivers" in KHARMA are really different `TaskLists` defining what constitutes one step of a simulation (`kharma_step.cpp`, `imex_step.cpp`, `simple_step.cpp`).  Very few applications or physics extensions will warrant writing a new `TaskList`, much less a new `Driver` -- each `Package` is given broad flexibility for adding to 
+A Driver represents a fundamental capability of the code, and nearly all Parthenon codes define just one.  KHARMA is not (any longer) an exception, defining just a single `KHARMADriver` (`kharma_driver.cpp`).  What are colloquially still referred to as "drivers" in KHARMA are really different `TaskLists` defining what constitutes one step of a simulation (`kharma_step.cpp`, `imex_step.cpp`, `simple_step.cpp`).  Very few applications or physics extensions will warrant writing a new `TaskList`, much less a new `Driver` -- each `Package` is given broad flexibility for adding variables, functions, and parameters as necessary.
 
 However, one could imagine implementing an entirely separate Driver to e.g. compute an average over previous snapshot files, or create a ray-traced image -- anything that represents a totally separate mode of operation, with completely different ideas of what "initialization" or "execution" means.
 
@@ -26,7 +26,7 @@ Parthenon (and by extension, KHARMA) is designed to evolve many different physic
 
 Note that packages will be referred to here by their capitalized string names, defined at the top of each package's `Initialize` function.  Convention is to define each package's functions in a namespace corresponding to this name (e.g. `Electrons` for package "Electrons"), and to keep implementations in a folder with an indicative `snake_case` name, with a main file of the same name (e.g. `electrons/electrons.cpp`).  Supporting files for a package are kept in the same folder.
 
-Descriptions of each package can be found in [Packages](https://github.com/AFD-Illinois/kharma/wiki/Packages)
+Descriptions of each package can be found in [Packages](https://github.com/AFD-Illinois/kharma/wiki/Packages).
 
 ## The `KHARMA` namespace
 In addition to package-specific calls, Parthenon allows the user code to register some calls to happen during each step.  KHARMA generally uses these calls to loop through calls of the same name in each package, as well as to update a few global variables, available as parameters of a package called "Globals".
