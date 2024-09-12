@@ -5,7 +5,7 @@ Equilibrium torus solution from [Fishbone & Moncrief](https://ui.adsabs.harvard.
 Name: `torus`, implemented in `fm_torus.cpp`, parameter block `<torus>`.  Parameters:
 * `rin`: inner edge of torus. Default: `6.0`
 * `rmax`: radius of torus pressure maximum.  Default: `12.0`
-* `tilt`: tilt the torus by this many degrees about the positive y-axis.  This does not change the solution!  Instead, the result is as if a torus had been constructed in the midplane, and then tilted after the fact.
+* `tilt`: tilt the torus by this many degrees about the positive y-axis.  The torus is still a midplane Fishbone-Moncrief solution -- it is built as if it was constructed in the midplane, then rotated after the fact to the new angle.
 
 ### Perturbations
 The `<perturbation>` block can be used to add random perturbations to any initial conditions KHARMA generates.  It can be used with any problem, but is most often used in torus initializations to seed accretion.  Note that random values are drawn independently per-zone, so the PSD of perturbations actually changes as resolution grows -- as zones get smaller, increasing power goes into higher spatial frequencies, which dissipate immediately when the simulation begins to evolve. However, the degree and distribution of perturbation does not seem to matter much: in SANE simulations, it only serves to seed the magnetorotational instability (MRI), and in MADs it is functionally useless as not even the MRI plays a primary role in promoting accretion.
@@ -40,7 +40,7 @@ One of KHARMA's unique features is the ability to resize existing simulations, b
 
 Basically, any KHARMA restart file (`prob_name.out1.NNNNN.phdf`) can be converted using [`pyharm`](https://github.com/AFD-Illinois/pyharm) into a barebones single-grid format formerly used by `iharm3D`, using the command `pyharm convert --to_restart <filename>`.  The single-grid format is just for implementation convenience, it makes interpolation easier.  Eventually, KHARMA will support arbitrary resizing from its own restart files, via the problem `resize_restart_kharma`, which is currently more limited.
 
-The filename is then a parameter in a new problem parameter file, `resize_restart.par`, along with any parameters for the new simulation (such as the new grid size -- single grids only in 2024.9, but SMR/AMR grids are supported in `dev`), and parameters for the magnetic field "cleanup."  When starting with the new parameter file, KHARMA will read the single-grid restart file, interpolate it onto the new grid, and then start a global solve of the elliptic equation $\nabla^2 p = \nabla \cdot B$.  We know what the existing field divergence $\nabla \cdot B$ is, so this is just the Poisson equation. After solving for $p$, we know that $\nabla \cdot (B - \nabla p) = 0$, and that $\nabla p$ has no curl component, so we can take $B \rightarrow B - \nabla p$ to eliminate the divergence of the magnetic field without otherwise modifying it. (If you didn't follow that there's a full explanation in [Tóth](https://ui.adsabs.harvard.edu/abs/2000JCoPh.161..605T/abstract) -- this is the *projection scheme* in his nomenclature, though it applied only once, with constrained transport thereafter).
+The filename is then a parameter in a new problem parameter file, `resize_restart.par`, along with any parameters for the new simulation (such as the new grid size -- single grids only in 2024.9, but SMR/AMR grids are supported in `dev`), and parameters for the magnetic field "cleanup."  When starting with the new parameter file, KHARMA will read the single-grid restart file, interpolate it onto the new grid, and then start a global solve of the elliptic equation $\nabla^2 p = \nabla \cdot B$.  We know what the existing field divergence $\nabla \cdot B$ is, so this is just the Poisson equation. After solving for $p$, we know that $\nabla \cdot (B - \nabla p) = 0$, and that $\nabla p$ has no curl component, so we can take $B \rightarrow B - \nabla p$ to eliminate the divergence of the magnetic field without otherwise modifying it. (If you didn't follow that there's a full explanation in [Tóth](https://ui.adsabs.harvard.edu/abs/2000JCoPh.161..605T/abstract) -- this is the *projection scheme* in his nomenclature, though in our case it is applied only once, with constrained transport thereafter).
 
 In addition to the extra steps here regarding file formats, one should also be careful of which parameters are set during and after the magnetic field cleanup.  For example, it is common to set `parthenon/time/nlim=0` so that the cleanup step immediately outputs a usable restart file at the new resolution.  However, this must be overridden again when *using* said restart file!
 
@@ -48,13 +48,21 @@ In addition to the extra steps here regarding file formats, one should also be c
 Most of the rest of KHARMA's many problems are tests (though a few, such as `resize_restart_kharma` and `gizmo` are specialty initializations for particular purposes).  We run down the list with references here.  The canonical problem setup for each test, along with any additional context or references, can be found in the test's parameter file (the parameters themselves, in `pars/`, not the testing scripts in `tests/`).
 
 ## MHD/GRMHD
-* `explosion`: magnetized high-pressure explosion from [Komissarov]()
-* TODO
+* `mhdmodes`: linear modes of MHD, as implemented in every MHD code everywhere.
+* `explosion`: magnetized high-pressure explosion from [Komissarov](https://ui.adsabs.harvard.edu/abs/1999MNRAS.303..343K/abstract) section 7.3.
+* `kelvin_helmholtz`: Setup for Kelvin-Helmholtz instability, in particular from [Lecoanet et al.](https://arxiv.org/abs/1509.03630)
+* `orszag_tang`: "vortex" problem producing a current sheet, [Orszag & Tang](https://ui.adsabs.harvard.edu/abs/1979JFM....90..129O/abstract)
+* `bz_monopole`: Monopole magnetic field in vacuum (or rather, floor values).  Good for checking against Blandford-Znajek solution, hence the name.
 
 ## Electron heating
-All tests for the electron temperature package are from [Ressler et al.]()
-* `driven_turbulence`: test for electron heating from turbulent dissipation
-* `hubble`: Hubble flow, used to test 
-* `noh`: Noh shock, again testing heating fraction & stability
+All tests for the electron temperature package are from [Ressler et al.](https://arxiv.org/abs/1509.04717).
+* `hubble`: Hubble flow with explicit heating for convergence test, section 4.1.1
+* `noh`: Noh shock, again testing heating fraction & stability, section 4.1.2
+* `driven_turbulence`: test for electron heating from turbulent dissipation, section 4.1.3
 
 ## Extended MHD
+All extended MHD tests are from [Chandra et al.](https://arxiv.org/abs/1702.01106).
+* `anisotropic_conduction`
+* `conducting_atmosphere`
+* `emhdmodes`
+* `emhdshock`
