@@ -8,7 +8,7 @@ Every package should have an `Initialize` function in its namespace, which exist
 
 The `KHARMA::ProcessPackages` function is responsible for loading packages by calling each `Initialize`. Remember to add your package to this function in order to load it!
 
-`ProcessPackages` uses a task list in order to load packages in the correct order.  The basic packages which are always loaded are `Globals`, `Driver`, `GRMHD`, `Inverter`, `Flux`, `Reductions`, and `Boundaries`.  A package for magnetic field is loaded if the problem includes magnetic fields, and the `Implicit` package is loaded if any variables are marked with the `"Implicit"` flag -- usually for Extended MHD problems (see [ImEx driver](https://github.com/AFD-Illinois/kharma/wiki/Drivers#imexdriver)).  Additional packages are loaded as needed, usually because either they are explicitly enabled in the parameters (e.g., `Wind`), or they are necessary to calculate some variable (e.g., `Current`, `CoordinateOutput`).
+`ProcessPackages` uses a task list in order to load packages in the correct order.  The basic packages which are always loaded are `Globals`, `Driver`, `GRMHD`, `Inverter`, `Flux`, `Reductions`, and `Boundaries`.  A package for magnetic field is loaded if the problem includes magnetic fields, and the `Implicit` package is loaded if any variables are marked with the `"Implicit"` flag -- usually for Extended MHD problems (see [ImEx driver](https://github.com/AFD-Illinois/kharma/wiki/The-Driver#imex-step)).  Additional packages are loaded as needed, usually because either they are explicitly enabled in the parameters (e.g., `Wind`), or they are necessary to calculate some variable (e.g., `Current`, `CoordinateOutput`).
 
 ### Params
 
