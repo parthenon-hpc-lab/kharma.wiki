@@ -45,7 +45,7 @@ The filename is then a parameter in a new problem parameter file, `resize_restar
 In addition to the extra steps here regarding file formats, one should also be careful of which parameters are set during and after the magnetic field cleanup.  For example, it is common to set `parthenon/time/nlim=0` so that the cleanup step immediately outputs a usable restart file at the new resolution.  However, this must be overridden again when *using* said restart file!
 
 # Tests
-Most of the rest of KHARMA's many problems are tests (though a few, such as `resize_restart_kharma` and `gizmo` are specialty initializations for particular purposes).  We run down the list with references here.  The canonical problem setup for each test, along with any additional context or references, can be found in the test's parameter file (the parameters themselves, in `pars/`, not the testing scripts in `tests/`).
+Most of the rest of KHARMA's many problem setups are tests (everything except the three problems above, as well as `resize_restart_kharma` and `gizmo`, which are only used for multi-zone runs).  We run down the list with references here.  The canonical problem setup for each test, along with any additional context or references, can be found in the test's parameter file (the parameters themselves, in `pars/`, not the testing scripts in `tests/`).
 
 ## MHD/GRMHD
 * `mhdmodes`: linear modes of MHD, as implemented in every MHD code everywhere.
