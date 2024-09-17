@@ -68,6 +68,7 @@ Time steps and limits, integrator parameters.  Note KHARMA does *not* support al
 ## `<driver>`
 * `type`: `kharma`, `imex`, or `simple`. Details of the driver modes are provided on the [Driver](https://github.com/AFD-Illinois/kharma/wiki/The-Driver) page.
 * `two_sync`: whether to perform two MPI syncs per step, updating ghost zones again after primitive variables have been solved.  On by default but likely safe to disable for simple situations using the default Kastaun primitive variable recovery and Face-CT magnetic field transport.
+* `nghost`: number of ghost zones around each block.  Defaults to `4` regardless of other options as it is rarely tested lower, but can _theoretically_ be set to `2` with `linear_*` or `donor_cell*` reconstructions, or `3` if SMR/AMR is disabled.
 
 ## `<boundaries>`
 All parameters with `*` can be enabled for any boundary by adding the name, e.g. `check_inflow_inner_x1`.  Most such options are implemented for most boundaries, but generally they are supposed to be set by KHARMA according to the first few options.  Overriding them is allowed for testing.
