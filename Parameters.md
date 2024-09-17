@@ -27,16 +27,16 @@ In spherical geometry the following parameters are unnecessary: KHARMA automatic
 * KHARMA supports AMR, and does not customize the AMR directives.  See Parthenon's [documentation](https://parthenon-hpc-lab.github.io/parthenon/develop/src/amr.html) for those.
 
 ## `<coordinates>`
-These parameters detail the coordinate transformation between "native" coordinates (where the code evenly spaces zones and generally does its calculations) and the "embedding" coordinates (whatever simpler coordinate system covers the desired spacetime, e.g. spherical Kerr-Schild coordinates or Cartesian coordinates in Minkowski space).  Note that extra parameters for a different 
+These parameters detail the coordinate transformation between "native" coordinates (where the code evenly spaces zones and generally does its calculations) and the "embedding" coordinates (whatever simpler coordinate system covers the desired spacetime, e.g. spherical Kerr-Schild coordinates or Cartesian coordinates in Minkowski space).  The documentation here is purposefully minimal, the coordinate transformations are best understood with the full descriptions present in the references.
 * `base`: `spherical_ks` aka `ks`, `spherical_bl` aka `bl`, `spherical_minkowski`, `cartesian_minkowski` aka `minkowski`.  Base or "embedding" coordinates describing the desired space-time. The `ks` and `bl` systems describe a Kerr metric -- set `a` to zero for a Schwarzchild black hole.  Several KHARMA forks implement more exotic metrics with various coordinate systems.
 * `transform`: `null` aka `none`, `exponential` aka `exp` aka `eks`, `superexponential` aka `superexp`, `modified` aka `mks`, `funky` aka `fmks`, `widepole` aka `wks`.  Coordinate transformations.  Most transformations take the radial coordinate $r \rightarrow \log(r)$, with different strengths and modes of compressing zones in $\theta$.  See the [wiki page](https://github.com/AFD-Illinois/docs/wiki/Coordinates)  or [Wong et al.](https://arxiv.org/abs/2202.11721) for details of "modified" and "funky" systems.  "Superexponential" is as described in [Tchekhovskoy et al.](https://arxiv.org/abs/1108.0412) and implemented in [HARMPI](https://github.com/atchekho/harmpi).  "Wide-pole" coordinates widen only the last zone next to the pole, and are described in full in [Cho et al.](https://arxiv.org/pdf/2405.13887) Appendix C.
 * `r_in`, `r_out`: In spherical coordinates, these set the domain size.  Only `r_out` must be set -- if `r_in` is not specified, KHARMA will place 5 zones inside the event horizon to ensure that boundary conditions do not causally affect material outside the EH by lying within the same reconstruction stencil.
-* `ext_g`: Whether to include an external gravity term, for certain very large-scale simulations (see [Cho et al.](https://arxiv.org/abs/2405.13887) eqn. 12)
-* `a`: black hole spin, in the range $(-1, 1)$ for Kerr spacetimes
-* `r_br`, `npow`, `cpow`: parameters for `superexp`; these and following parameters are coefficients in transformation formulae; consult the documentation above for specific meanings.
+* `ext_g`: Whether to include an external gravity term, for certain very large-scale simulations (see [Cho et al.](https://arxiv.org/abs/2405.13887) eqn. 12).
+* `a`: dimensionless black hole spin, in the range $(-1, 1)$ for Kerr spacetimes.
 * `hslope`: parameter for `mks`.  Defined negatively, so `hslope = 1` corresponds to uniform spacing in $\theta$.
-* `mks_smooth`, `poly_xt`, `poly_alpha`, `fmks_zero_point`: parametes for `fmks`.  `fmks_zero_point` corresponds to `startx1` on the wiki page -- it is used to make FMKS systems at different spin and radius more consistent, and avoid weird coordinate crossover in ghost zones.
-* `lin_frac`, `smoothness`: parameters for `wks`
+* `mks_smooth`, `poly_xt`, `poly_alpha`, `fmks_zero_point`: parametes for `fmks`.  `fmks_zero_point` corresponds to `startx1` on the [wiki page](https://github.com/AFD-Illinois/docs/wiki/Coordinates): in KHARMA it can be specified independently of the simulation domain, in order to make FMKS systems at different spin and radius more consistent and avoid weird coordinate crossover in ghost zones.
+* `r_br`, `npow`, `cpow`: parameters for `superexp` coordinates.
+* `lin_frac`, `smoothness`: parameters for `wks` coordinates.
 
 ## `<parthenon/time>`
 Time steps and limits, integrator parameters.  Note KHARMA does *not* support all of the time-stepping options listed in Parthenon's documentation, as most were added very recently.  Instead, it supports:
