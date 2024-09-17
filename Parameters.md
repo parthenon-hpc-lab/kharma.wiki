@@ -11,7 +11,7 @@ Any block beginning `parthenon/` consists of global options, generally implement
 
 ## `<parthenon/mesh>`
 * `refinement`: `none`, `static`, or `adaptive`.  Details of `static` or `adaptive` mesh refinement are specified in later blocks.
-* `numlevel`: maximum total number of refinement levels to use, with `1` being no refinement.
+* `numlevel`: maximum total number of refinement levels to use, with `1` being no refinement.  Only used in AMR simulations -- SMR simulations calculate the total number of levels automatically based on the most refined region.
 * `nx1`, `nx2`, `nx3`: Size of the (base-level, Eulerian, evenly-spaced) mesh.  KHARMA uses transformed coordinate systems to compress these where they are useful, see the [`<coordinates>`](https://github.com/AFD-Illinois/kharma/wiki/Parameters#coordinates) block.
 
 ### Non-spherical systems
@@ -23,7 +23,7 @@ In spherical geometry the following parameters are unnecessary: KHARMA automatic
 
 ## `<parthenon/static_refinementX>`
 * `x1min`, `x1max`, `x2min`, `x2max`, `x3min`, `x3max`: Region to refine.  Any block overlapping this region will be refined to the specified level, then adjacent blocks will be refined to one level fewer, and so on to keep proper nesting (no block bordering a block more than one refinement level higher or lower).  In KHARMA (but not Parthenon generally) these are specified as a *proportion* of the total lengths, i.e., `coordinates/x1min` = 0, `coordinates/x1max` = 1.  This makes the simple refinement geometries usually used in KHARMA (e.g., "refine the midplane close to EH" or "refine the funnel wall") a bit easier and more robust to tweaks in the coordinate transformation, domain size, or other parameters.
-* `level`: Level to refine all overlapping blocks.  `0` indicates no refinement, `1` refines by a level over the base grid, etc.  Note that a grid with 1 level of refinement in addition to the base has `parthenon/mesh/numlevel` = 2, but `parthenon/static_refinement0/level` = 1.
+* `level`: Level to refine all overlapping blocks.  `0` indicates no refinement, `1` refines by a level over the base grid, etc.
 * KHARMA supports AMR, and does not customize the AMR directives.  See Parthenon's [documentation](https://parthenon-hpc-lab.github.io/parthenon/develop/src/amr.html) for those.
 
 ## `<coordinates>`
