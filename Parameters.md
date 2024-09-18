@@ -90,6 +90,7 @@ All parameters with `*` can be enabled for any boundary by adding the name, e.g.
 * `cancel_T3_*`: forcibly advect together T3, the angular momentum/$\phi$ component of the stress-energy tensor, by subtracting the average. Used to be used for stability of polar boundaries. Default: `false`
 
 ## `<b_field>`
+* `type`: magnetic field initialization to use, e.g. MAD, SANE, monopole, etc.  See [Problem setups](https://github.com/AFD-Illinois/kharma/wiki/Problems) documentation.
 * `solver`: `flux_ct`, `face_ct`, `constraint_damping`, or `cleanup`. The mode of satisfying the constraint equation that there be no divergence of the magnetic field. The default `flux_ct` transport efficiently ensures that the divergence grows by, at maximum, a low multiple of the floating-point round-off error per step.  `face_ct` ensures the same but requires more operations, with the benefit it is compatible with SMR/AMR and excised transmitting boundary conditions.  `constraint_damping` and `cleanup` would require code development to be used at all, and considerable effort to be used on interesting problems.
 * `kill_on_large_divb`: if the magnetic field divergence ever grows beyond a limit, stop the simulation.
 * `kill_on_divb_over`: limit of acceptable divergence.  Default: `1e-3`
