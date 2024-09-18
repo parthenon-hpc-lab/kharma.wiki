@@ -38,7 +38,7 @@ In addition to the parameters in `<bondi>`, setting `boundaries/inner_x1=dirichl
 ## Magnetic Field Seeding
 Because KHARMA supports both cell-centered and face-centered magnetic fields, problem setups generally do not set their own magnetic field values.  Rather, they communicate the field parameters to `SeedBField` in `seed_B.cpp`, which takes care of setting the magnetic field at cell faces or centers, via the vector potential or directly.  
 
-Regardless of the problem you choose, you can also set these magnetic field parameters.  This is useful for adding magnetization to existing problems: Kelvin-Helmholtz, explosions, or whatever you want to . This is done by setting a number of options in the `<b_field>` block:
+Regardless of the problem you choose, you can also set these magnetic field parameters.  This is useful for adding magnetization to existing problems: Kelvin-Helmholtz, explosions, or whatever you want to throw together. This is done by setting a number of options in the `<b_field>` block:
 * `type`: `constant`, `wave`, or `shock_tube` (in addition to the torus-specific magnetic fields). As described below.
 * `B10`, `B20`, `B30`, `amp_B1`, `amp_B2`, `amp_B3`, `amp2_B1`, `amp2_B2`, `amp2_B3`, `k1`, `k2`, `k3`, `phase`: used as described below.
 
