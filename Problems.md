@@ -1,4 +1,4 @@
-Not all problems are necessarily documented here!  Consult the `kharma/prob/` directory and `problem.cpp` for up-to-date details.  Not all magnetic field initializations are necessarily included either, see `kharma/prob/seed_B.{cpp,hpp}` for details on those.
+Not all problems are necessarily documented here!  Consult the `kharma/prob/` directory and `problem.cpp` for up-to-date details.  Not all magnetic field initializations are necessarily included either, see `kharma/prob/seed_B.{cpp,hpp}` for details on those.  Most problems are highly configurable -- problem implementations are generally quite short, and are the best place to learn about how to set up the shock tube/customized Kelvin-Helmholtz/etc you might want.
 
 ## Fishbone-Moncrief Torus
 Equilibrium torus solution from [Fishbone & Moncrief](https://ui.adsabs.harvard.edu/abs/1976ApJ...207..962F/abstract).  Rephrased for convenience to be a function of the torus inner edge and the radius of pressure maximum, rather than angular momentum (the conversion uses the function `lfish_calc` in `fm_torus.hpp`).
@@ -23,8 +23,8 @@ Several of the options for seeding the magnetic field only make sense for tori (
 ## Bondi Problem
 This initializes with the axisymmetric [Bondi-Hoyle-Lyttleton](https://ui.adsabs.harvard.edu/abs/1952MNRAS.112..195B/abstract) solution.  While this solution should be stationary if unmagnetized or radially magnetized (and indeed, this is a regression test) much of interest can be done by seeding initially symmetric inflow with a vertical or other magnetic field.
 Name: `bondi`, implemented in `bondi.cpp`, parameter block `<bondi>`.  Parameters:
-* `mdot`
-* `rs`
+* `mdot`: accretion rate, in code units -- effectively sets the simulation density scale.
+* `rs`: radius of the sonic point.
 * `set_inner_bound`: set the inner boundary to the Bondi solution (rather than an outflow boundary condition).  Default: `false`
 * `set_outer_bound`: set the outer boundary to the Bondi solution at each step.  Basically similar to Dirichlet boundaries, with different machinery. Default: `true`
 * `ur_frac`: set the radial velocity as this multiple of the equilibrium radial velocity. Default: `1.0`
@@ -34,6 +34,19 @@ Name: `bondi`, implemented in `bondi.cpp`, parameter block `<bondi>`.  Parameter
 * `diffinit`: Use density falling as $r^{-1}$, more like observed converged states with magnetic field.
 
 In addition to the parameters in `<bondi>`, setting `boundaries/inner_x1=dirichlet` or `boundaries/outer_x1=dirichlet` will activate the normal KHARMA Dirichlet/constant boundary conditions.  There should be no practical difference from setting boundaries with the Bondi solution directly, but it may provide a small speed boost.
+
+## Magnetic Field Seeding
+Because KHARMA supports both cell-centered and face-centered magnetic fields, problem setups generally do not set their own magnetic field values.  Rather, they communicate the field parameters to `SeedBField` in `seed_B.cpp`, which takes care of setting the magnetic field at cell faces or centers, via the vector potential or directly.  
+
+Regardless of the problem you choose, you can also set these magnetic field parameters.  This is useful for adding magnetization to existing problems: Kelvin-Helmholtz, explosions, or whatever you want to . This is done by setting a number of options in the `<b_field>` block:
+* `type`: `constant`, `wave`, or `shock_tube` (in addition to the torus-specific magnetic fields). As described below.
+* `B10`, `B20`, `B30`, `amp_B1`, `amp_B2`, `amp_B3`, `amp2_B1`, `amp2_B2`, `amp2_B3`, `k1`, `k2`, `k3`, `phase`: used as described below.
+
+The `constant` field sets $B^N =$ `BN0`.
+
+The `wave` field sets $B^N =$ `amp_BN` $\cdot \cos($ `k1` $\cdot X^1 +$ `k2` $\cdot X^2 +$ `k3` $\cdot X^3 +$ `phase` $) +$ `amp2_BN` $\cdot \sin($ `k1` $\cdot X^1 +$ `k2` $\cdot X^2 +$ `k3` $\cdot X^3 +$ `phase` $)$.
+
+The `shock_tube` field sets $B^N =$ `amp_BN` for $X^1 <$ `phase`, $B^N =$ `amp2_BN` for $X^1 >$ `phase`.
 
 ## Resize & Restart
 One of KHARMA's unique features is the ability to resize existing simulations, by reading in old simulation data, interpolating it onto a new finer (or coarser) grid, and cleaning up the resulting divergence in the magnetic field.  This feature is handled the the `resize_restart` problem, with an example parameter file in `pars/restarts/resize_restart.par`, and an example usage in the test `tests/resize/run.sh`.
