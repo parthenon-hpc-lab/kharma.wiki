@@ -72,6 +72,7 @@ Time steps and limits, integrator parameters.  Note KHARMA does *not* support al
 
 ## `<boundaries>`
 All parameters with `*` can be enabled for any boundary by adding the name, e.g. `check_inflow_inner_x1`.  Most such options are implemented for most boundaries, but generally they are supposed to be set by KHARMA according to the first few options.  Overriding them is allowed for testing.
+Note that when _restarting_, you must change the individual boundary options, as they will be stored in the restart file and will override the general options. That is, specifying, e.g., `./run.sh -r restart.rhdf boundaries/check_inflow=false` will do nothing.  One must set `./run.sh -r restart.rhdf boundaries/check_inflow=false boundaries/check_inflow_inner_x1=false boundaries/check_inflow_outer_x1=false`!
 * `inner_x1`, `outer_x1`, `inner_x2`, etc.: `periodic`, `reflecting`, `transmitting`, or `outflow`.  Which basic condition to use on each boundary.  Cartesian simulations have all boundaries `periodic` by default, Spherical simulations use `outflow` for `x1`, `reflecting` for `x2`, and `periodic` for `x3`.  `transmitting` conditions require that there be only one mesh-block in the `x3`/$\phi$ direction, and are incompatible with the "FMKS" coordinate transform.
 * `check_inflow`: test for inward-directed velocity and reset it to zero.  Enabled by default for outflow boundaries.
 * `zero_polar_flux`: disallow any flux over the pole itself, as the size of polar faces is zero in a full grid.  Default: `true`
