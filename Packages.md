@@ -91,6 +91,12 @@ The callbacks available are:
 ```
 KHARMA's packages can also register any of the callbacks used by generic Parthenon `StateDescriptor` (a.k.a. package) objects.  The full `StateDescriptor` documentation is [here](https://parthenon-hpc-lab.github.io/parthenon/develop/src/interface/state.html#statedescriptor).
 
+### `UtoP`, `PtoU`
+
+Note KHARMA has three different kinds of callbacks for recovering primitive variables: `{Block,Mesh}UtoP`, `BoundaryUtoP` and `DomainBoundaryPtoU`.  These are for flexibility when handling boundary synchronizations in your package: `UtoP` is called over the whole domain once per step, and provides most of the primitive variable values for reconstruction to cell faces and calculation of resulting fluxes in the next step.  If your package maintains separate primitive and conserved variables at all, you likely need at least this.  The other two calls are only used when synchronizing conserved variables between meshblocks/MPI ranks, as is default for the `kharma` step (but not `ImEx`!  You can ignore them if using only the `ImEx` step). `BoundaryUtoP` is called over ghost zones (i.e. with `domain == IndexDomain::inner_x1` etc etc) during each boundary synchronization, after conserved variables are synchronized.  That is, by default each mesh block will call this function six times for its six faces, regardless of whether they border other meshblocks or the edge of the domain.  `DomainBoundaryPtoU`, in contrast, will be called only on domain boundaries (i.e., the reflecting boundary at the pole or outflow boundaries at the domain edges).  It overrides `BoundaryUtoP`, if both are registered for the same package -- indeed, you should only need it for overriding `BoundaryUtoP`, not for any other purpose.  `DomainBoundaryPtoU` exists so that even when synchronizing conserved variables, the outflow or reflecting boundaries can be applied to the primitive variables instead -- by default KHARMA does this for the GRMHD fluid variables, as is common practice. (Note that if you want to use this, your primitive variables will have to be marked `Metadata::FillGhost` to be accessible!)
+
+As noted in the listing, there are no callbacks for `PtoU`, because it is integrated into the kernels computing fluxes of conserved variables between zones.  Instead, one should write a device-side function `prim_to_flux` and add a call to your function in `Flux::prim_to_flux` in `flux/flux_functions.hpp`.
+
 # KHARMA's Structure
 KHARMA's structure is maybe best summarized with the dependency structure of its many packages:
 
