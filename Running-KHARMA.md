@@ -60,6 +60,22 @@ $ ./kharma.cuda -r torus.out1.00200.rhdf
 ```
 All of the original problem parameters are saved to `.rhdf` files, and Parthenon will read them automatically when restarting a simulation, so you needn't specify a parameter file in addition to a restart file.
 
-Parameters can be overridden when restarting, using exactly the same syntax as when running a new problem.  Needless to say, be very careful with this, as there are no guardrails or parameter checks in place to prevent silly parameter changes. Many parameters are used only during problem initialization, so changes will produce no effect.  Other changes will produce gibberish, and some, like the mesh size, will just crash the code.
+Parameters can be overridden when restarting, using exactly the same syntax as when running a new problem.  Needless to say, be very careful with this, as there are no guardrails or parameter checks in place to prevent silly parameter changes. Many parameters are used only during problem initialization, so changes will produce no effect.  Other changes will produce gibberish, or will just crash the code. It is easy to set a parameter and assume it had an effect, when in reality it was ignored due to the parameter parsing order or package loading quirks!
 
 If you know what you are doing and want to override many parameters at once, the command line is a tedious and ephemeral way to do so.  Starting in KHARMA 2024.9 you can specify both `-r <name>.rhdf` and then `-i <name>.par`.  All parameters present in the latter will override settings in the former, and any new settings will be added as well.  This is most commonly used to restart a plain GRMHD simulation with additional physics enabled.
+
+KHARMA can also restart from snapshot files recorded by `iharm3d` in HDF5 format, using the `resize_restart` problem setup. It is uncommon to need to restart `iharm3d` runs anymore, so as the name implies, the code is much more often used to resize a snapshot onto a finer or coarser grid, as described below.
+
+Finally, in a pinch, KHARMA can restart from `*.phdf` snapshot files.  This is useful if a simulation's `*.rhdf` files have been lost, or if a section of a simulation must be re-run (e.g., right before a crash) and the most recent `*.rhdf` file is prohibitively old.  The main issue with these restarts is that the face-centered magnetic field is not recorded to normal output files (unless you added it manually!) you will need to specify that KHARMA must read the primitive, cell-centered magnetic field and interpolate it back to faces, cleaning up any resulting divergence.  This can be done by specifying `b_field/restart_from_prims=true`.  If using face-centered magnetic fields, you will additionally need to clean the resulting field with `b_field/initial_cleanup=true`.
+
+## Resizing simulations
+KHARMA has a limited (and still somewhat obtuse) functionality to resize simulations onto new grids.  This is implemented as the `resize_restart` problem setup, and unfortunately only supports the `iharm3d` file format (this is because it only supports single grids, no SMR or AMR).  Once resized, the magnetic field must also be cleaned up to remove any divergence, which is implemented in the `b_cleanup` package.
+
+To restart from a `*.rhdf` file, first convert it to the `iharm3d` format with `pyharm`:
+```
+$ pyharm convert --to_restart torus.out1.final.rhdf
+```
+The `pyharm` command will produce a new HDF5 file, `torus.out1.final.h5`.  To restart from this, modify the example file `pars/restarts/resize_restart.par` to reflect your desired conditions, and use that to load the old data onto the new grid.  The resulting command will not include `-r`!  Instead it will look like:
+```
+./run.sh -i customized_resize_restart.par resize_restart/file=torus.out1.final.h5
+```
