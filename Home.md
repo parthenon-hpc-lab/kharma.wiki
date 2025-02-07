@@ -8,7 +8,9 @@ This wiki provides instructions for building and running KHARMA, and documentati
 
 [Running KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Running-KHARMA)
 
-[Input Parameters](https://github.com/AFD-Illinois/kharma/wiki/Parameters)
+When it inevitably crashes somehow: [Troubleshooting KHARMA](https://github.com/AFD-Illinois/kharma/wiki/Troubleshooting-KHARMA)
+
+Full listing of the [Input Parameters](https://github.com/AFD-Illinois/kharma/wiki/Parameters)
 
 [Handling Output](https://github.com/AFD-Illinois/kharma/wiki/Running-KHARMA#outputs)
 
