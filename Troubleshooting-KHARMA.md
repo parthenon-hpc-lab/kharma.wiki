@@ -1,4 +1,4 @@
-# Troubleshooting Simulations
+# Troubleshooting KHARMA
 Or, "Oh No, My Simulation Blew Up! What now?"
 
 This page aims to catalogue known bugs or unstable parameter combinations in KHARMA.  If an instability is unavoidable, eventually it should be moved into the code proper as a warning or overridable error.  Many such issues languish for a while as common single problems, but without a known cause or universal remedy.  This page is for all those.
