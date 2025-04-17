@@ -206,7 +206,7 @@ Generally, the compiler versions present on modern supercomputers or operating s
 * The `mpark::variant` submodule in `external/variant/` often requires patches to compile on devices (HIP/CUDA/SYCL).  These *should* be automatically applied, but check `external/patches/` for the relevant patch if you encounter errors compiling it.
 
 ### `nvcc error   : 'cicc' died due to signal 9 (Kill signal)`
-The Nvidia compilers use a lot of memory, and sometimes this triggers the operating system's "out of memory" protection, which kills the compiler processes.  If you're on a supercomputer, switch to compiling on a compute node (rather than front-end), or request more memory for your interactive/compile job.  If you can't get more memory, reduce the `NPROC` variable in your [machine file](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA#writing-machine-files)
+The Nvidia compilers use a lot of memory, and sometimes this triggers the operating system's "out of memory" protection, which kills the compiler processes.  If you're on a supercomputer, switch to compiling on a compute node (rather than front-end), or request more memory for your interactive/compile job.  If you can't get more memory, reduce the `NPROC` variable in your [machine file](https://github.com/AFD-Illinois/kharma/wiki/Building-KHARMA#writing-machine-files).
 
 ### "Can't fork" errors
 KHARMA uses a lot of resources per process, and by default uses a lot of processes to compile (`NPROC` in `make.sh` or machine files, which defaults to the total number of threads present on the system).  This is generally fine for workstations and single nodes, however on popular login nodes or community machines you might see the following (e.g. on Frontera):
