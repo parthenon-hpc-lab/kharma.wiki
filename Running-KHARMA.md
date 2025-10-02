@@ -69,13 +69,19 @@ KHARMA can also restart from snapshot files recorded by `iharm3d` in HDF5 format
 Finally, in a pinch, KHARMA can restart from `*.phdf` snapshot files.  This is useful if a simulation's `*.rhdf` files have been lost, or if a section of a simulation must be re-run (e.g., right before a crash) and the most recent `*.rhdf` file is prohibitively old.  The main issue with these restarts is that the face-centered magnetic field is not recorded to normal output files (unless you added it manually!) so you will need to specify that KHARMA must read the primitive, cell-centered magnetic field and interpolate it back to faces, cleaning up any resulting divergence.  This can be done by specifying `b_field/restart_from_prims=true`.  If using face-centered magnetic fields, you will additionally need to clean the resulting field with `b_field/initial_cleanup=true`.
 
 ## Resizing simulations
-KHARMA has a limited (and still somewhat obtuse) functionality to resize simulations onto new grids.  This is implemented as the `resize_restart` problem setup, and unfortunately only supports the `iharm3d` file format (this is because it only supports single grids, no SMR or AMR).  Once resized, the magnetic field must also be cleaned up to remove any divergence, which is implemented in the `b_cleanup` package.
+KHARMA has a limited (and still somewhat obtuse) functionality to resize simulations onto new grids.  This is implemented as the `resize_restart` problem setup, and unfortunately only supports the `iharm3d` file format (this is because the resizing only supports single grids, no SMR or AMR).  Once resized, the magnetic field must also be cleaned up to remove any divergence, which is implemented in the `b_cleanup` package.
 
-To restart from a `*.rhdf` file, first convert it to the `iharm3d` format with `pyharm`:
+Most KHARMA simulations now use face-centered magnetic fields, which means their restart files (usually `*.out1.rhdf`) are not directly compatible with `pyharm`'s converter.  Thus, unless already writing all dump files in double precision, one should first run them for a step to produce outputs (`.phdf` files) which are written at double precision.
 ```
-$ pyharm convert --to_restart torus.out1.final.rhdf
+$ ./run.sh -r torus.out1.final.rhdf parthenon/output0/single_precision_output=false parthenon/time/nlim=0
 ```
-The `pyharm` command will produce a new HDF5 file, `torus.out1.final.h5`.  To restart from this, modify the example file `pars/restarts/resize_restart.par` to reflect your desired conditions, and use that to load the old data onto the new grid.  The resulting command will not include `-r`!  Instead it will look like:
+this isn't strictly necessary: you can also resize converted `.phdf` files written at single precision.  It seems unlikely you will lose significant simulation state via precision, given the grid will be linearly interpolated upon resizing in any case.
+
+To restart from a `.phdf` file created this way (or single-precision `.phdf` file, or a `.rhdf` file which used `flux_ct`), first convert it to the `iharm3d` format with `pyharm`:
+```
+$ pyharm convert --to_restart torus.out0.final.phdf
+```
+The `pyharm` command will produce a new HDF5 file, `torus.out1.final.h5`.  To restart from this, modify the example file `pars/restarts/resize_restart.par` to reflect your desired conditions, and use that to load the old data onto the new grid.  The resulting command will not include `-r`, since we are restarting using KHARMA's code, not Parthenon's.  Instead it will look like:
 ```
 ./run.sh -i customized_resize_restart.par resize_restart/file=torus.out1.final.h5
 ```
