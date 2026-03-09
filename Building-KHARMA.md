@@ -30,7 +30,7 @@ If necessary, KHARMA can also be compiled without MPI; with dedication, you migh
 ## Basic Building
 KHARMA uses `cmake` for building, and has a small set of `bash` scripts to handle loading the correct modules and giving the correct arguments to `cmake` on specific systems.  Configurations for new machines are welcome; existing example scripts are in `machines/`.
 
-Generally, on systems with a parallel HDF5 module, one can then run the following to compile KHARMA.  Note that `clean` here specifies to do a clean build, not to clean an existing one:
+Generally, on systems with a parallel HDF5 module, one can then run the following to compile KHARMA.  Note that `clean` here specifies to do a clean build, not to clean an existing one, and that `[]` denotes optional arguments:
 ```bash
 ./make.sh clean [hip, cuda]
 ```
@@ -46,6 +46,8 @@ When switching compilers, architectures, or devices, you may additionally need t
 When using KHARMA to compile HDF5, `cmake` will print a scary red error message about the HDF5 folder being a subfolder of the source directory.  This can be safely ignored, as all build files are still generated successfully.  We'll revisit the HDF5 compile if this becomes a real problem.
 
 After the CMake configuration step has completed successfully at least once (you see `-- Build files have been written to:` and start getting `[X%] Building CXX object` messages), you generally will not need to specify `clean` any longer, which can save you a lot of time.  After some reconfigurations, git updates, etc, CMake may want to reconfigure itself and builds without `clean` may start to fail; just specify `clean` again to reset them.
+
+On especially new hardware, the default version of Kokkos shipped with KHARMA's older/stable versions may not support the compilation targets you want -- use the included script `scripts/update_kokkos.sh` to update the included version of Kokkos and patch some files in `external/kokkos-kernels` to be compatible with the updated version.
 
 If you run into issues when compiling, remember to check the "Known Incompatibilities" section of this page, as well as the open [issues](https://github.com/AFD-Illinois/kharma/issues).  If the compile breaks on a supported machine, please open a new issue.
 
