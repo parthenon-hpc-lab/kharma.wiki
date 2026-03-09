@@ -185,6 +185,9 @@ Technically, KHARMA runs most efficiently when each MPI process uses a single CP
 Thus for convenience, KHARMA supports OpenMP hybrid parallelism.  Generally, one block per NUMA domain (i.e., 1/socket on multi-CPU machines, or sometimes 4/socket on AMD processors) provides the best performance by a small margin.  Optimal performance with OpenMP requires setting the `OMP_PROC_BIND` and `OMP_PLACES` variables, along with suitable MPI or slurm options to mask each MPI process away from the rest of the processor (Generally, `--map-by` or some variation, see above).  This varies a lot by machine and processor type, and is generally covered in a cluster's documentation (unlike the above GPU+MPI tricks, which seemingly remain arcane almost everywhere).
 
 ## Troubleshooting
+### Kokkos too old
+The current stable release of KHARMA ships with an older version of Kokkos, as newer versions have issues with some MPI implementations KHARMA uses (especially for CI) causing the program to hang upon trying to exit, after a simulation is finished.  This old version of Kokkos will not support the newest hardware (Nvidia Hopper/Blackwell, MI300) or will only poorly support them.  If you require the newer hardware support, run `scripts/update_kokkos.sh`, which will update to Kokkos `4.7.02` which supports most new hardware.  Kokkos 5.0+ requires more substantial code changes, to be made for the next release.
+
 ### MPI with GPUs
 Generally, the best way to troubleshoot problems/segfaults/slowness that appear with two GPUs (but not one) is to contact your system administrator.  The solutions will often be specific to both what MPI implementation is used (OpenMPI vs MPICH vs Cray), and potentially what “transport”/“fabric” is used (UCX vs different OFI implementations).  Additionally, it can depend on compiler stacks (with NVHPC being the most reliable) and how Slurm is configured (it can have knowledge of the GPUs or not).
  
