@@ -54,7 +54,7 @@ And the tricky bit: we now use `git rebase` to take the branch full of your comm
 git rebase --onto rewrite-new-base rewrite-old-base new-yourbranch
 ```
 
-If all goes well, `new-yourbranch` will now have the new history followed by all of your commits.  While rebases can sometimes be a pain, in this sequence we made sure that the state of the code you're starting from is *identical* (down to a few comments :wink:) so the process should be fairly reliable.  At worst, you should be able to check out your old branch name and run
+If all goes well, `new-yourbranch` will now have the new history followed by all of your commits.  While rebases can sometimes be a pain, in this sequence we made sure that the state of the code you're starting from is *identical* (down to a few comments :wink:) so the process should be quite reliable.  At worst, you should be able to check out your old branch name and run
 ```
 git reset --hard backup-yourbranch # DO NOT RUN THIS UNLESS SOMETHING WENT WRONG
 ```
@@ -70,6 +70,7 @@ git branch backup-yourbranch
 git stash
 git reset --hard afd/yourbranch # or afd/stable or whatever
 git stash pop # and commit, if there was anything
-# Run the above instructions for local commits, if your fork has new development
+# If this branch has any of your commits, run the instructions under "If you have local commits"
 git push --all --force
 ```
+if you want to open more than one pull request, you will have to repeat this for each relevant branch.
