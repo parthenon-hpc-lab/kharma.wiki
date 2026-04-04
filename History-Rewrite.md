@@ -69,8 +69,8 @@ git fetch --all afd
 git branch backup-yourbranch
 git stash
 git reset --hard afd/yourbranch # or afd/stable or whatever
-git stash pop # and commit, if there was anything
 # If this branch has any of your commits, run the instructions under "If you have local commits"
+git stash pop # and commit, if there was anything
 git push --all --force
 ```
 if you want to open more than one pull request, you will have to repeat this for each relevant branch.
