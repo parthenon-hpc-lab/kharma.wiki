@@ -4,6 +4,8 @@ The main KHARMA repository will soon have a history rewrite for a name change.  
 
 To test this process, you can use the repository `https://github.com/c-prather/kharma`, which already has the rewrite applied.
 
+The paranoid (or prudent) may want to back up their entire `kharma` directory before attempting this, so that they could immediately return to developing on the old history if something fails.  We will also be making branch backups with `git`.
+
 ## If you have a local clone
 
 First, fetch updates from the upstream repository:
