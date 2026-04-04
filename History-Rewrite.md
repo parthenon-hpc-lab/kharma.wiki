@@ -60,7 +60,7 @@ git reset --hard backup-yourbranch # DO NOT RUN THIS UNLESS SOMETHING WENT WRONG
 ```
 which will forcibly restore the state you backed up at the very beginning.
 
-## Fork (if you have a `github.com/yourname/kharma`)
+## Forks (i.e., `github.com/yourname/kharma`)
 
 The instructions for a fork look similar to above, but you'll have to pull from the AFD repository for the new history, then push the new history to your fork.  Again assuming you have some branch `yourbranch` checked out which you want to sync:
 ```
