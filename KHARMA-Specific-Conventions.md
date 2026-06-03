@@ -2,6 +2,12 @@ There are a few conventions used throughout the KHARMA source.  Knowing them wil
 
 As with most Parthenon-based codes, an overview of the algorithm can be gleaned from the Driver class, in this case HARMDriver.  The primary package is "GRMHD", in namespace and folder of the same name, and the reconstruction and Riemann solver are in `fluxes.hpp` (see `GetFlux` section).
 
+## Formatting
+
+In the `dev` branch and in releases after 2025.10, KHARMA uses `clang-format` to manage code formatting.  Before merging a pull request, we require the formatter to be run over new changes, so that diffs will generally consist of only the logical updates to functionality rather than whitespace and incidental changes.
+
+Specifically, we use `clang-format-19` -- other versions will generate spurious differences as `clang-format` evolves over time.  This is available in different Linux distros or Homebrew, generally as `clang-tools-19`.  Or, you can download static binaries from a 3rd party for [Linux](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_linux-amd64), [Mac](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_macos-arm-arm64), or [Windows](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_windows-amd64.exe).
+
 ## Host and Device functions:
 Device-side (technically, host/device) functions are named in `snake_case`, except where doing so conflicts with Parthenon's naming scheme (so far, only in reconstruction implementations).  They are defined almost exclusively in headers, except when they are particular to a single file, and are rarely if ever used host-side.  However, they are still generally namespaced, under the package most relevant to their functionality.
 
