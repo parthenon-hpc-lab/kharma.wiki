@@ -6,9 +6,32 @@ As with most Parthenon-based codes, an overview of the algorithm can be gleaned 
 
 In the `dev` branch and in releases after 2025.10, KHARMA uses `clang-format` to manage code formatting.  Before merging a pull request, we require the formatter to be run over new changes, so that diffs will generally consist of only the logical updates to functionality rather than whitespace and incidental changes.
 
-Specifically, we use `clang-format-19` -- other versions will generate spurious differences as `clang-format` evolves over time.  This is available in different Linux distros or Homebrew, generally as `clang-tools-19`.  If `clang-format` is not found, the script will prompt you to download a static binary of `clang-format-19` for Linux, which comes from a 3rd party [here](https://github.com/muttleyxd/clang-tools-static-binaries/).  That repository hosts static binaries for [Linux](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_linux-amd64), [Mac](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_macos-arm-arm64), or [Windows](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_windows-amd64.exe).
+Specifically, we use `clang-format-19` -- other versions will generate spurious differences as `clang-format` evolves over time.  This is available in different Linux distros or Homebrew, generally as `clang-tools-19`.  If `clang-format` is not found, the script (`scripts/format.sh`) will prompt you to download a static binary of `clang-format-19` for Linux, which comes from a 3rd party [here](https://github.com/muttleyxd/clang-tools-static-binaries/).  That repository hosts static binaries for [Linux](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_linux-amd64), [Mac](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_macos-arm-arm64), or [Windows](https://github.com/muttleyxd/clang-tools-static-binaries/releases/download/master-796e77c/clang-format-19_windows-amd64.exe).
 
 KHARMA provides a convenient pre-commit hook to format your code automatically, which can be activated with `git config core.hooksPath .githooks`.
+(If you also need custom local hooks for your workflow, typically stored in the `.git/hooks` hidden folder, see the comments in this repositories `.githooks/pre-commit`, for workarounds).
+
+The `pre-commit` will format files as they are changed or added. To apply formatting to existing code, e.g. many commits in a branch before the pre-commit hook was configured, use `scripts/format.sh`.
+
+### `scripts/format.sh`
+Run it normally to format everything in the repository, both existing files known to git ("tracked"), and new files never-yet version controlled ("untracked"):
+```bash
+scripts/format.sh
+```
+Or set an environment variable to format only tracked files, or only staged files/changes (staged files will be committed, they are marked by running `git add` and then are staged until `git commit` happens).
+
+Tracked only:
+```bash
+export KDEV_FORMAT_TRACKED=1
+scripts/format.sh
+unset KDEV_FORMAT_TRACKED
+```
+Staged only (what the `pre-commit` hook does):
+```bash
+export KDEV_FORMAT_STAGED=1
+scripts/format.sh
+unset KDEV_FORMAT_STAGED
+```
 
 ## Host and Device functions:
 Device-side (technically, host/device) functions are named in `snake_case`, except where doing so conflicts with Parthenon's naming scheme (so far, only in reconstruction implementations).  They are defined almost exclusively in headers, except when they are particular to a single file, and are rarely if ever used host-side.  However, they are still generally namespaced, under the package most relevant to their functionality.
